@@ -7,7 +7,7 @@ import {
   Timer,
   Trophy,
 } from 'lucide-react';
-import type { ViewportSequence } from '../../types/dojo';
+import type { PostSessionPayload, ViewportSequence } from '../../types/dojo';
 import {
   CHALLENGE_QUESTS,
   challengeQuestToSequence,
@@ -30,6 +30,7 @@ interface DailyChallengePanelProps {
   activeSequenceId: string;
   onLoadSequence: (seq: ViewportSequence, autoPlay?: boolean) => void;
   onOpenTabata: () => void;
+  onChallengeComplete?: (payload: PostSessionPayload) => void;
 }
 
 const INITIAL_STATE: DailyChallengeState = {
@@ -43,6 +44,7 @@ export function DailyChallengePanel({
   activeSequenceId,
   onLoadSequence,
   onOpenTabata,
+  onChallengeComplete,
 }: DailyChallengePanelProps) {
   const [state, setState] = useLocalStorage<DailyChallengeState>(
     'dojo-daily-challenge-v1',
@@ -118,6 +120,12 @@ export function DailyChallengePanel({
     if (!wasDayDone && nowDayDone) {
       updatedRecord.completedAt = Date.now();
       playBoxingBellStart();
+      onChallengeComplete?.({
+        title: `Challenge ${TIER_META[updatedRecord.tier].label} Tuntas!`,
+        discipline: 'nogi',
+        techniques: `Daily Challenge (${TIER_META[updatedRecord.tier].badge}): Push-Up, Sit-Up, Squat, Lari, Sprawl, Shrimping`,
+        notes: `Target harian selesai 100% pada ${todayKey}. Streak terus bertambah!`,
+      });
     }
 
     setState((prev) => ({
@@ -185,7 +193,7 @@ export function DailyChallengePanel({
           <p className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
             <Flame className="h-3 w-3 text-amber-400" /> Streak
           </p>
-          <p className="mt-0.5 font-mono text-lg font-bold text-amber-300">
+          <p className="mt-0.5 font-mono text-lg font-bold text-amber-300 tabular-nums">
             {streak} hari
           </p>
         </div>
@@ -193,7 +201,7 @@ export function DailyChallengePanel({
           <p className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
             <Check className="h-3 w-3 text-emerald-400" /> Tuntas
           </p>
-          <p className="mt-0.5 font-mono text-lg font-bold text-emerald-300">
+          <p className="mt-0.5 font-mono text-lg font-bold text-emerald-300 tabular-nums">
             {totalCompletedDays} hari
           </p>
         </div>
@@ -333,7 +341,7 @@ export function DailyChallengePanel({
                   </div>
                   <p className="mt-0.5 text-[10px] text-slate-400">{q.tip}</p>
                 </div>
-                <span className="shrink-0 font-mono text-xs font-bold text-slate-200">
+                <span className="shrink-0 font-mono text-xs font-bold text-slate-200 tabular-nums">
                   <span className={done ? 'text-emerald-300' : q.accent}>{val}</span> / {target}{' '}
                   <span className="text-[10px] text-slate-400">{q.unit}</span>
                 </span>

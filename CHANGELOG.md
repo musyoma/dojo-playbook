@@ -2,6 +2,28 @@
 
 Semua pembaruan penting pada aplikasi web PWA **Dojo Playbook** dicatat di sini.
 
+## [v3.0.0] — 2026-12-27 *(Native Premium Edition)*
+### Perubahan Mayor & Fitur Baru
+- **Arsitektur 4 Tab Native:**
+  - `Belajar`: Sub-pill `Kudo (Kihon & Kombo)`, `BJJ Flowchart`, `Takedown & Bantingan`, `Sejarah` + carousel horizontal **Fokus Minggu Ini** (Pin maks. 5 teknik).
+  - `Latihan`: Sub-pill `Challenge (Saitama)`, `Simulasi & Kuis`, `Counter Finder`.
+  - `Dasar`: Sub-pill `Hand Wrap`, `Ikat Belt`, `Ukemi`, `Solo Drills`, `Latihan Rumah`.
+  - `Tools`: Otomatis menyembunyikan viewport 3D/Video (**100% Full-Screen**) berisi `Round Timer`, `Logbook`, `Skor & Aturan`, `Kamus`.
+- **Estetika OLED Premium (`#05070B`) & Native Feel:** Kartu `#0F141F` (`border-white/[0.06]`), Floating Bottom Tab Bar mobile (`bg-[#0F141F]/85 backdrop-blur-xl`), *header* 1 baris desktop, tipografi `tabular-nums`, `overscroll-behavior-y: none`, *touch target* `≥44px`, dan **Bottom Sheet** halus untuk kamera 3D & filter kategori.
+- **Viewport Minimalis (`48fr / 52fr` Desktop, `40vh` Mobile):** 1 pill judul kiri atas, switch **`3D | Video | Mati`** + ikon Kamera kanan atas, subtitle 1 baris, scrubber tipis, dan 1 tombol cycle kecepatan (`1x → 1.5x → 0.5x`).
+- **5 Fitur Baru v3.0.0:**
+  1. **Global Quick Search (`Ctrl+K` / Ikon 🔍)** menyaring Kihon, Kombo, Takedown, BJJ, Dasar, Counter Finder, dan Kamus.
+  2. **Pin "Fokus Minggu Ini"** (maks. 5 teknik, tersimpan di `localStorage`).
+  3. **End-to-End Flow:** tombol **"Drill di Timer"** pada kartu teknik & **Post-Session Bottom Sheet** (*"Simpan ke Logbook"*) saat timer / Daily Challenge tuntas.
+  4. **Mat Mode** di Round Timer (layar penuh OLED kontras tinggi terbaca 3–5m + Wake Lock + 200% Dojo Boost).
+  5. **Backup & Restore 1-Klik (JSON)** di dalam modal badge **`v3.0.0`** (Changelog, Status PWA, Export/Import `.json`).
+- **Redesign Logo & App Icon Minimalis:** Emblem perisai heksagonal `#090D16` + gerbang Torii & simpul sabuk metalik perak + aksen Crimson `#EF4444`. Ikon PWA diregenerasi: `icon-192.png`, `icon-512.png`, `maskable-icon-512.png`, `apple-touch-icon.png`, `favicon.svg`, dan `pwa-icon.svg`.
+- **Audit & Kurasi Referensi Video YouTube (Family-Friendly & Sopan):**
+  - **Push-Up:** `IODxDxX7oi4` (*shirtless*) diganti → **`WDIpL0pjun0`** (NASM) & alt **`GX87fbBd78A`** (E3 Rehab, kaos penuh).
+  - **Squat:** `aclHkVaku9U` (*sports bra*) diganti → **`yzL1543i1-o`** (E3 Rehab Bodyweight Squat, kaos penuh) & alt **`YaXPRqUwItQ`**.
+  - **Sit-Up:** `1fbU_MkV7NE` (*tanktop/celana pendek*) diganti → **`pCX65Mtc_Kk`** (PT Form, pakaian tertutup sopan) & alt **`jDwoBqPH0jk`**.
+  - **Lari:** `_kGESn8ArrU` diganti → **`brFHyOtTwH4`** (GTN, kaos penuh & celana lari).
+
 ## [v2.4.0] — 2026-12-27
 ### Diperbaiki & Ditingkatkan
 - **Perbaikan Total Install PWA Chrome Android (WebAPK):**

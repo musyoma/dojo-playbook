@@ -4,10 +4,12 @@
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-dojo-bg: #0b1120;
-  --color-kudo: #ef4444;
-  --color-bjj-gi: #3b82f6;
-  --color-bjj-nogi: #f59e0b;
+  --color-dojo-bg: #05070B;
+  --color-dojo-card: #0F141F;
+  --color-dojo-active: #182032;
+  --color-kudo: #EF4444;
+  --color-bjj-gi: #3B82F6;
+  --color-bjj-nogi: #F59E0B;
 }
 
 @layer base {
@@ -15,16 +17,18 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #0b1120;
-    color: #f1f5f9;
+    background-color: #05070B;
+    color: #F1F5F9;
     font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     background-image:
-      radial-gradient(ellipse 65% 45% at 15% 0%, rgba(59, 130, 246, 0.14), transparent 60%),
-      radial-gradient(ellipse 55% 45% at 88% 8%, rgba(239, 68, 68, 0.12), transparent 60%),
-      radial-gradient(ellipse 50% 40% at 60% 100%, rgba(245, 158, 11, 0.08), transparent 60%);
+      radial-gradient(ellipse 60% 42% at 18% 0%, rgba(59, 130, 246, 0.07), transparent 62%),
+      radial-gradient(ellipse 52% 40% at 88% 4%, rgba(239, 68, 68, 0.065), transparent 60%),
+      radial-gradient(ellipse 46% 36% at 55% 100%, rgba(245, 158, 11, 0.045), transparent 60%);
     background-attachment: fixed;
   }
 
@@ -33,45 +37,102 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
   }
 }
 
 .glass-panel {
-  background: rgba(15, 23, 42, 0.68);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(15, 20, 31, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .glass-card {
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: #0F141F;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background-color 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .glass-card:hover {
-  border-color: rgba(148, 163, 184, 0.28);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.glass-card-active {
+  background: #182032;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 8px 28px -12px rgba(59, 130, 246, 0.16);
+}
+
+.dojo-ease {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 200ms;
 }
 
 .dojo-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 .dojo-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.35);
+  background: transparent;
 }
 
 .dojo-scroll::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.45);
+  background: rgba(148, 163, 184, 0.22);
   border-radius: 9999px;
 }
 
 .dojo-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.65);
+  background: rgba(148, 163, 184, 0.4);
 }
 
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tabFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-tab-in {
+  animation: tabFade 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

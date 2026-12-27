@@ -8,12 +8,15 @@ import {
   GitBranch,
   Hand,
   Map,
+  Pin,
   ShieldAlert,
+  Timer,
 } from 'lucide-react';
 import type {
   BjjMode,
   BjjNodeCategory,
   BjjTransitionType,
+  PinnedItem,
   ViewportSequence,
 } from '../../types/dojo';
 import { BJJ_NODES, getBjjNode } from '../../data/bjjFlowchart';
@@ -28,6 +31,9 @@ interface BjjFlowchartModuleProps {
   currentStepIndex: number;
   onLoadSequence: (seq: ViewportSequence, autoPlay?: boolean) => void;
   onSelectStep: (idx: number) => void;
+  isPinned?: (id: string) => boolean;
+  onTogglePin?: (item: PinnedItem) => void;
+  onDrillInTimer?: (label: string) => void;
 }
 
 const CATEGORIES: BjjNodeCategory[] = [
@@ -54,6 +60,9 @@ export function BjjFlowchartModule({
   currentStepIndex,
   onLoadSequence,
   onSelectStep,
+  isPinned,
+  onTogglePin,
+  onDrillInTimer,
 }: BjjFlowchartModuleProps) {
   const [subTab, setSubTab] = useState<'flowchart' | 'takedown' | 'gameplan'>('flowchart');
   const [breadcrumbs, setBreadcrumbs] = useState<string[]>(['standing']);
@@ -202,6 +211,9 @@ export function BjjFlowchartModule({
           currentStepIndex={currentStepIndex}
           onLoadSequence={onLoadSequence}
           onSelectStep={onSelectStep}
+          isPinned={isPinned}
+          onTogglePin={onTogglePin}
+          onDrillInTimer={onDrillInTimer}
         />
       )}
 
@@ -288,33 +300,67 @@ export function BjjFlowchartModule({
           isGi ? 'ring-blue-500/25' : 'ring-amber-500/25'
         }`}
       >
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-            <span
-              className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                isGi
-                  ? 'bg-blue-500/20 text-blue-300'
-                  : 'bg-amber-500/20 text-amber-300'
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  isGi
+                    ? 'bg-blue-500/20 text-blue-300'
+                    : 'bg-amber-500/20 text-amber-300'
+                }`}
+              >
+                {node.category}
+              </span>
+              <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                {node.role}
+              </span>
+              {node.nogiEmphasis && isGi && (
+                <span className="flex items-center gap-1 rounded-md bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-300">
+                  <ShieldAlert className="h-3 w-3" /> Ilegal di Gi
+                </span>
+              )}
+            </div>
+            <h2 className="font-display text-lg font-bold tracking-tight text-white">
+              {node.title}
+            </h2>
+          </div>
+
+          {onTogglePin && (
+            <button
+              type="button"
+              onClick={() =>
+                onTogglePin({
+                  id: `bjj-${node.id}`,
+                  title: node.title.split(' (')[0],
+                  category: `BJJ ${node.category}`,
+                  discipline: bjjMode,
+                  targetTab: 'learn',
+                  learnSubTab: 'bjj',
+                  sequence: {
+                    id: `bjj-${node.id}`,
+                    title: node.title,
+                    subtitle: node.category,
+                    discipline: bjjMode,
+                    viewportMode: 'tatami',
+                    steps: node.steps,
+                  },
+                })
+              }
+              aria-label={isPinned?.(`bjj-${node.id}`) ? 'Lepas pin posisi BJJ' : 'Pin posisi BJJ'}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition active:scale-[0.94] ${
+                isPinned?.(`bjj-${node.id}`)
+                  ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
+                  : 'bg-white/[0.05] text-slate-400 hover:text-white'
               }`}
             >
-              {node.category}
-            </span>
-            <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-              Posisi: {node.role}
-            </span>
-            {node.nogiEmphasis && isGi && (
-              <span className="flex items-center gap-1 rounded-md bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-300">
-                <ShieldAlert className="h-3 w-3" /> Ilegal di Gi Standar
-              </span>
-            )}
-          </div>
-          <h2 className="font-display text-lg font-bold text-white">
-            {node.title}
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
-            {node.description}
-          </p>
+              <Pin className="h-4 w-4" />
+            </button>
+          )}
         </div>
+        <p className="mt-1.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          {node.description}
+        </p>
 
         {/* Synced Steps */}
         <div className="space-y-1.5">
@@ -399,6 +445,17 @@ export function BjjFlowchartModule({
             ))}
           </ul>
         </div>
+
+        {/* Drill di Timer */}
+        {onDrillInTimer && (
+          <button
+            type="button"
+            onClick={() => onDrillInTimer(node.title.split(' (')[0])}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-[0.98]"
+          >
+            <Timer className="h-4 w-4" /> Drill di Timer
+          </button>
+        )}
 
         {/* Next Transitions */}
         <div className="space-y-2">

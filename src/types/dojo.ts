@@ -1,6 +1,28 @@
-export type ModuleId = 'kudo' | 'bjj' | 'simulation' | 'basics' | 'challenge' | 'tools';
+export type ModuleId = 'learn' | 'train' | 'basics' | 'tools';
+
+export type LearnSubTab = 'kudo' | 'bjj' | 'takedown' | 'history';
+
+export type TrainSubTab = 'challenge' | 'simulation' | 'counter';
 
 export type Discipline = 'kudo' | 'gi' | 'nogi' | 'basics';
+
+export interface PinnedItem {
+  id: string;
+  title: string;
+  category: string;
+  discipline: 'kudo' | 'gi' | 'nogi' | 'basics';
+  targetTab: 'learn' | 'train' | 'basics';
+  learnSubTab?: LearnSubTab;
+  trainSubTab?: TrainSubTab;
+  sequence: ViewportSequence;
+}
+
+export interface PostSessionPayload {
+  title: string;
+  discipline: 'kudo' | 'gi' | 'nogi';
+  techniques: string;
+  notes: string;
+}
 
 export type BjjMode = 'gi' | 'nogi';
 

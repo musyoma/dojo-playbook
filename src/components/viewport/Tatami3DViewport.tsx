@@ -17,10 +17,14 @@ import {
   PlayCircle,
   Shield,
   Sparkles,
-  Subtitles,
   X,
 } from 'lucide-react';
-import type { CameraPreset, CharacterPose, ViewportSequence, VisualMode } from '../../types/dojo';
+import type {
+  CameraPreset,
+  CharacterPose,
+  ViewportSequence,
+  VisualMode,
+} from '../../types/dojo';
 import {
   formatTimestamp,
   getYouTubeEmbedUrl,
@@ -28,6 +32,7 @@ import {
   resolveSequenceYouTube,
 } from '../../data/youtubeMap';
 import { evaluateSequenceAtProgress } from '../../utils/animationEngine';
+import { BottomSheet } from '../ui/BottomSheet';
 import { TatamiArena } from './TatamiArena';
 import { Mannequin3D } from './Mannequin3D';
 import { MotionEffects3D } from './MotionEffects3D';
@@ -52,14 +57,13 @@ class CanvasErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-full w-full flex-col items-center justify-center bg-black p-6 text-center text-slate-300">
+        <div className="flex h-full w-full flex-col items-center justify-center bg-[#05070B] p-6 text-center text-slate-300">
           <Sparkles className="mb-3 h-10 w-10 text-cyan-400" />
-          <p className="font-display text-lg font-semibold text-white">
+          <p className="font-display text-base font-semibold text-white">
             Visualisasi 3D tidak tersedia
           </p>
-          <p className="mt-1 max-w-sm text-sm text-slate-400">
-            Perangkat atau browser tidak mengaktifkan WebGL. Kurikulum teks dan
-            panduan langkah tetap dapat digunakan sepenuhnya.
+          <p className="mt-1 max-w-sm text-xs text-slate-400">
+            WebGL tidak aktif di browser ini. Gunakan mode Video atau panduan teks.
           </p>
         </div>
       );
@@ -98,10 +102,7 @@ function TimelineDriver({
   const totalDurationSec = useMemo(() => {
     const n = sequence.steps.length;
     if (n <= 1) return 2;
-    const sumMs = sequence.steps.reduce(
-      (acc, st) => acc + (st.durationMs ?? 1500),
-      0
-    );
+    const sumMs = sequence.steps.reduce((acc, st) => acc + (st.durationMs ?? 1500), 0);
     return Math.max(2.4, sumMs / 1000);
   }, [sequence]);
 
@@ -115,11 +116,7 @@ function TimelineDriver({
       progressRef.current = next;
     }
 
-    const evaluated = evaluateSequenceAtProgress(
-      sequence,
-      progressRef.current,
-      mirrorMode
-    );
+    const evaluated = evaluateSequenceAtProgress(sequence, progressRef.current, mirrorMode);
     toriLivePoseRef.current = evaluated.tori;
     ukeLivePoseRef.current = evaluated.uke;
 
@@ -164,14 +161,20 @@ interface Tatami3DViewportProps {
   onToggleSuperSafe: () => void;
 }
 
-const CAMERA_LABELS: { id: CameraPreset; label: string }[] = [
-  { id: 'front', label: 'Depan' },
-  { id: 'side', label: 'Samping' },
-  { id: 'top', label: 'Atas' },
-  { id: 'cinematic', label: 'Sine' },
-  { id: 'behindTori', label: 'Ikuti' },
-  { id: 'gripFocus', label: 'Grip' },
+const CAMERA_OPTIONS: { id: CameraPreset; label: string; desc: string }[] = [
+  { id: 'front', label: 'Depan', desc: 'Sudut pandang hadapan lurus' },
+  { id: 'side', label: 'Samping', desc: 'Cek postur, jarak & sudut kaki' },
+  { id: 'top', label: 'Atas', desc: 'Sudut bird-eye untuk BJJ ground' },
+  { id: 'cinematic', label: 'Sinematik', desc: 'Angle 3/4 elegan default' },
+  { id: 'behindTori', label: 'Ikuti', desc: 'Dari belakang bahu Tori' },
+  { id: 'gripFocus', label: 'Grip', desc: 'Zoom dekat tangan 5 jari & kerah' },
 ];
+
+const NEXT_SPEED: Record<0.5 | 1 | 1.5, 0.5 | 1 | 1.5> = {
+  1: 1.5,
+  1.5: 0.5,
+  0.5: 1,
+};
 
 export function Tatami3DViewport({
   sequence,
@@ -193,23 +196,22 @@ export function Tatami3DViewport({
 }: Tatami3DViewportProps) {
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('cinematic');
   const [presetVersion, setPresetVersion] = useState(0);
-  const viewMode: '3d' | 'youtube' = visualMode === 'youtube' ? 'youtube' : '3d';
-  const setViewMode = (mode: VisualMode) => onChangeVisualMode(mode);
+  const [cameraSheetOpen, setCameraSheetOpen] = useState(false);
   const [selectedPillIdx, setSelectedPillIdx] = useState<number | null>(null);
   const [showArrows, setShowArrows] = useState(true);
   const [cinemaMode, setCinemaMode] = useState(false);
-  const [showSubtitle, setShowSubtitle] = useState(true);
   const [autoFollow, setAutoFollow] = useState(true);
   const [mirrorMode, setMirrorMode] = useState(false);
 
   // Hybrid .GLB Animation Loader state
   const [customGlbUrl, setCustomGlbUrl] = useState<string | null>(null);
-  const [customGlbName, setCustomGlbName] = useState<string>('');
+  const [customGlbName, setCustomGlbName] = useState('');
   const [glbClips, setGlbClips] = useState<string[]>([]);
   const [activeClipIdx, setActiveClipIdx] = useState(0);
   const [glbError, setGlbError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const viewMode: '3d' | 'youtube' = visualMode === 'youtube' ? 'youtube' : '3d';
   const activeGlbUrl = customGlbUrl ?? sequence.glbUrl ?? null;
 
   const progressRef = useRef(0);
@@ -259,6 +261,7 @@ export function Tatami3DViewport({
   const poseScene = activeEval.scene;
   const isTatami = sequence.viewportMode === 'tatami';
   const effectiveShowArrows = showArrows && !cinemaMode && !activeGlbUrl;
+
   const ytResolved = useMemo(
     () => resolveSequenceYouTube(sequence, currentStepIndex),
     [sequence, currentStepIndex]
@@ -270,20 +273,20 @@ export function Tatami3DViewport({
   const ytEmbedUrl = getYouTubeEmbedUrl(activeVideo.videoId, activeVideo.start);
   const ytWatchUrl = getYouTubeWatchUrl(activeVideo.videoId, activeVideo.start);
 
-  const disciplineBadge =
+  const disciplineDot =
     activeGlbUrl
-      ? { label: 'GLB', dot: 'bg-emerald-400', cls: 'text-emerald-300' }
+      ? 'bg-emerald-400'
       : sequence.discipline === 'kudo'
-        ? { label: 'KUDOGI', dot: 'bg-red-400', cls: 'text-red-300' }
+        ? 'bg-red-500'
         : sequence.discipline === 'gi'
-          ? { label: 'BJJ GI', dot: 'bg-blue-400', cls: 'text-blue-300' }
+          ? 'bg-blue-500'
           : sequence.discipline === 'nogi'
-            ? { label: 'NO-GI', dot: 'bg-amber-400', cls: 'text-amber-300' }
-            : { label: 'DASAR', dot: 'bg-cyan-400', cls: 'text-cyan-300' };
+            ? 'bg-amber-400'
+            : 'bg-slate-300';
 
   const subtitleText = useMemo(() => {
     if (activeGlbUrl) {
-      return `Memutar model rig 3D: ${customGlbName || 'GLB Sequence'}${glbClips[activeClipIdx] ? ` • Clip: ${glbClips[activeClipIdx]}` : ''}`;
+      return `GLB: ${customGlbName || 'Rig 3D'}${glbClips[activeClipIdx] ? ` • ${glbClips[activeClipIdx]}` : ''}`;
     }
     const parts: string[] = [];
     if (activeEval.callouts.length > 0 && isTatami) {
@@ -295,8 +298,7 @@ export function Tatami3DViewport({
       if (step?.pivotNote) parts.push(step.pivotNote);
       if (step?.contactNote) parts.push(step.contactNote);
     }
-    if (parts.length === 0 && step?.instruction) return step.instruction;
-    return parts.join(' • ');
+    return parts.length > 0 ? parts.join(' • ') : step?.instruction ?? '';
   }, [activeGlbUrl, customGlbName, glbClips, activeClipIdx, activeEval.callouts, isTatami, step]);
 
   const handlePreset = (preset: CameraPreset) => {
@@ -332,6 +334,7 @@ export function Tatami3DViewport({
     setCustomGlbName(file.name);
     setCustomGlbUrl(url);
     e.target.value = '';
+    setCameraSheetOpen(false);
   };
 
   const handleClearGlb = () => {
@@ -343,9 +346,39 @@ export function Tatami3DViewport({
     setGlbError(null);
   };
 
+  const renderModeSwitch = (compact = false) => (
+    <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/[0.1] bg-[#090D16]/85 p-0.5 backdrop-blur-md">
+      {(
+        [
+          { id: '3d', label: '3D', icon: Box, activeCls: 'bg-[#182032] text-blue-300 ring-1 ring-blue-500/35' },
+          { id: 'youtube', label: 'Video', icon: PlayCircle, activeCls: 'bg-[#182032] text-red-300 ring-1 ring-red-500/35' },
+          { id: 'off', label: 'Mati', icon: EyeOff, activeCls: 'bg-[#182032] text-slate-200 ring-1 ring-white/15' },
+        ] as const
+      ).map((m) => {
+        const Icon = m.icon;
+        const active = visualMode === m.id;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => {
+              if (m.id !== '3d') onPauseForScrub();
+              onChangeVisualMode(m.id);
+            }}
+            className={`flex items-center gap-1 rounded-full font-semibold transition active:scale-[0.95] ${
+              compact ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1 text-[10px]'
+            } ${active ? m.activeCls : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            <Icon className="h-3 w-3 shrink-0" />
+            <span>{m.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-black">
-      {/* Hidden file input untuk Hybrid .GLB Animation Loader */}
+    <div className="flex h-full w-full flex-col overflow-hidden bg-[#05070B]">
       <input
         ref={fileInputRef}
         type="file"
@@ -354,56 +387,26 @@ export function Tatami3DViewport({
         onChange={handleGlbFileChange}
       />
 
-      {/* ============ HEADER TIPIS KHUSUS MODE YOUTUBE (SELALU TERLIHAT & TIDAK MENUTUPI PLAYER) ============ */}
+      {/* Top Bar khusus Mode Video (di luar iframe agar tidak pernah tertutup OOPIF) */}
       {viewMode === 'youtube' && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 bg-[#05070c] px-2.5 py-1.5 sm:px-3">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.06] bg-[#090D16] px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
-            <span className="shrink-0 text-[9px] font-bold tracking-wider text-red-300 uppercase">
-              YOUTUBE
-            </span>
-            <span className="truncate text-[11px] font-medium text-slate-200">
+            <span className="truncate text-[11px] font-semibold text-slate-200">
               {activeVideo.label}
             </span>
             {activeVideo.start > 0 && (
-              <span className="shrink-0 font-mono text-[10px] font-semibold text-amber-300">
+              <span className="shrink-0 font-mono text-[10px] font-bold text-amber-300 tabular-nums">
                 @{formatTimestamp(activeVideo.start)}
               </span>
             )}
           </div>
-
-          <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-black/75 p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode('3d')}
-              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-slate-300 transition hover:text-white"
-            >
-              <Box className="h-3 w-3" />
-              <span>3D</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('youtube')}
-              className="flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white"
-            >
-              <PlayCircle className="h-3 w-3" />
-              <span>YouTube</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('off')}
-              title="Matikan visualisasi 3D & YouTube (Mode Fokus)"
-              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-slate-300 transition hover:text-white"
-            >
-              <EyeOff className="h-3 w-3" />
-              <span>Mati</span>
-            </button>
-          </div>
+          {renderModeSwitch(true)}
         </div>
       )}
 
-      {/* ============ AREA KANVAS 3D / MODE YOUTUBE ============ */}
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+      {/* AREA VIEWPORT 3D / VIDEO */}
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#05070B]">
         {viewMode === 'youtube' ? (
           <iframe
             key={`${activeVideo.videoId}-${activeVideo.start}`}
@@ -415,349 +418,163 @@ export function Tatami3DViewport({
             className="h-full w-full border-0 bg-black"
           />
         ) : (
-        <CanvasErrorBoundary>
-          <Canvas
-            shadows
-            dpr={[1, 2]}
-            camera={{ position: [2.75, 2.05, 2.85], fov: 38, near: 0.1, far: 40 }}
-            gl={{ antialias: true, powerPreference: 'high-performance' }}
-          >
-            {isTatami && (
-              <>
-                <TatamiArena discipline={sequence.discipline} />
+          <CanvasErrorBoundary>
+            <Canvas
+              shadows
+              dpr={[1, 2]}
+              camera={{ position: [2.75, 2.05, 2.85], fov: 38, near: 0.1, far: 40 }}
+              gl={{ antialias: true, powerPreference: 'high-performance' }}
+            >
+              {isTatami && (
+                <>
+                  <TatamiArena discipline={sequence.discipline} />
 
-                {activeGlbUrl ? (
-                  <GlbAnimationScene
-                    url={activeGlbUrl}
-                    activeClipIndex={activeClipIdx}
-                    isPlaying={isPlaying}
-                    playbackSpeed={playbackSpeed}
-                    progressRef={progressRef}
-                    scrubberInputRef={scrubberInputRef}
-                    scrubberLabelRef={scrubberLabelRef}
-                    onLoaded={(clips) => {
-                      setGlbClips(clips);
-                      setActiveClipIdx(0);
-                    }}
-                    onError={(msg) => setGlbError(msg)}
-                  />
-                ) : (
-                  <>
-                    <TimelineDriver
-                      sequence={sequence}
+                  {activeGlbUrl ? (
+                    <GlbAnimationScene
+                      url={activeGlbUrl}
+                      activeClipIndex={activeClipIdx}
                       isPlaying={isPlaying}
                       playbackSpeed={playbackSpeed}
-                      mirrorMode={mirrorMode}
                       progressRef={progressRef}
-                      toriLivePoseRef={toriLivePoseRef}
-                      ukeLivePoseRef={ukeLivePoseRef}
                       scrubberInputRef={scrubberInputRef}
                       scrubberLabelRef={scrubberLabelRef}
-                      lastSyncedStepRef={lastSyncedStepRef}
-                      onSyncStepIndex={onSyncStepIndex}
+                      onLoaded={(clips) => {
+                        setGlbClips(clips);
+                        setActiveClipIdx(0);
+                      }}
+                      onError={(msg) => setGlbError(msg)}
                     />
-                    <Mannequin3D
-                      role="tori"
-                      pose={poseScene.tori}
-                      livePoseRef={toriLivePoseRef}
-                      discipline={sequence.discipline}
-                      showSuperSafe={showSuperSafe && sequence.discipline === 'kudo'}
-                      contactZone={cinemaMode ? undefined : poseScene.contactZone}
-                    />
-                    {poseScene.uke && (
+                  ) : (
+                    <>
+                      <TimelineDriver
+                        sequence={sequence}
+                        isPlaying={isPlaying}
+                        playbackSpeed={playbackSpeed}
+                        mirrorMode={mirrorMode}
+                        progressRef={progressRef}
+                        toriLivePoseRef={toriLivePoseRef}
+                        ukeLivePoseRef={ukeLivePoseRef}
+                        scrubberInputRef={scrubberInputRef}
+                        scrubberLabelRef={scrubberLabelRef}
+                        lastSyncedStepRef={lastSyncedStepRef}
+                        onSyncStepIndex={onSyncStepIndex}
+                      />
                       <Mannequin3D
-                        role="uke"
-                        pose={poseScene.uke}
-                        livePoseRef={ukeLivePoseRef}
+                        role="tori"
+                        pose={poseScene.tori}
+                        livePoseRef={toriLivePoseRef}
                         discipline={sequence.discipline}
                         showSuperSafe={showSuperSafe && sequence.discipline === 'kudo'}
+                        contactZone={cinemaMode ? undefined : poseScene.contactZone}
                       />
-                    )}
-                    <MotionEffects3D
-                      arrows={poseScene.arrows}
-                      impact={poseScene.impact}
-                      pivot={poseScene.pivot}
-                      ghostTrailPoints={activeEval.ghostTrailPoints}
-                      trailColor={
-                        sequence.discipline === 'kudo'
-                          ? '#67e8f9'
-                          : sequence.discipline === 'nogi'
-                            ? '#fbbf24'
-                            : '#38bdf8'
-                      }
-                      showArrows={effectiveShowArrows}
-                      toriLivePoseRef={toriLivePoseRef}
-                      toriFallbackPos={poseScene.tori.rootPos}
-                    />
-                  </>
-                )}
-              </>
-            )}
+                      {poseScene.uke && (
+                        <Mannequin3D
+                          role="uke"
+                          pose={poseScene.uke}
+                          livePoseRef={ukeLivePoseRef}
+                          discipline={sequence.discipline}
+                          showSuperSafe={showSuperSafe && sequence.discipline === 'kudo'}
+                        />
+                      )}
+                      <MotionEffects3D
+                        arrows={poseScene.arrows}
+                        impact={poseScene.impact}
+                        pivot={poseScene.pivot}
+                        ghostTrailPoints={activeEval.ghostTrailPoints}
+                        trailColor={
+                          sequence.discipline === 'kudo'
+                            ? '#67e8f9'
+                            : sequence.discipline === 'nogi'
+                              ? '#fbbf24'
+                              : '#38bdf8'
+                        }
+                        showArrows={effectiveShowArrows}
+                        toriLivePoseRef={toriLivePoseRef}
+                        toriFallbackPos={poseScene.tori.rootPos}
+                      />
+                    </>
+                  )}
+                </>
+              )}
 
-            {sequence.viewportMode === 'handwrap' && (
-              <HandWrap3D step={step?.subSceneStep ?? currentStepIndex + 1} />
-            )}
+              {sequence.viewportMode === 'handwrap' && (
+                <HandWrap3D step={step?.subSceneStep ?? currentStepIndex + 1} />
+              )}
 
-            {sequence.viewportMode === 'belt' && (
-              <BeltKnot3D
-                method={sequence.beltMethod ?? 'standard'}
-                step={step?.subSceneStep ?? currentStepIndex + 1}
+              {sequence.viewportMode === 'belt' && (
+                <BeltKnot3D
+                  method={sequence.beltMethod ?? 'standard'}
+                  step={step?.subSceneStep ?? currentStepIndex + 1}
+                />
+              )}
+
+              <CameraRig
+                preset={cameraPreset}
+                presetVersion={presetVersion}
+                viewportMode={sequence.viewportMode}
+                autoFollow={autoFollow && !activeGlbUrl}
+                mirrorMode={mirrorMode}
+                toriLivePoseRef={toriLivePoseRef}
+                focusPoint={poseScene.focusPoint}
+                hasPivot={Boolean(poseScene.pivot)}
               />
-            )}
-
-            <CameraRig
-              preset={cameraPreset}
-              presetVersion={presetVersion}
-              viewportMode={sequence.viewportMode}
-              autoFollow={autoFollow && !activeGlbUrl}
-              mirrorMode={mirrorMode}
-              toriLivePoseRef={toriLivePoseRef}
-              focusPoint={poseScene.focusPoint}
-              hasPivot={Boolean(poseScene.pivot)}
-            />
-          </Canvas>
-        </CanvasErrorBoundary>
+            </Canvas>
+          </CanvasErrorBoundary>
         )}
 
-        {/* Overlay hanya saat mode 3D aktif (agar tidak bertabrakan dengan iframe YouTube) */}
+        {/* Overlay Minimalis Khusus Mode 3D — 1 flex row agar pill judul TIDAK pernah menabrak tombol kanan */}
         {viewMode === '3d' && (
-        <>
-        {/* Sudut Kiri Atas: 1 Pill Tipis Minimalis */}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 max-w-[38%] sm:top-3 sm:left-3 sm:max-w-[48%]">
-          <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/70 px-2.5 py-1 backdrop-blur-md sm:gap-2">
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${disciplineBadge.dot}`} />
-            <span className={`shrink-0 text-[9px] font-bold tracking-wider uppercase ${disciplineBadge.cls}`}>
-              {disciplineBadge.label}
-            </span>
-            <span className="hidden truncate text-[11px] font-medium text-slate-200 sm:inline">
-              {activeGlbUrl ? customGlbName || 'GLB Rig' : sequence.title}
-            </span>
-            {!activeGlbUrl && (
-              <span className="hidden shrink-0 font-mono text-[10px] text-slate-500 sm:inline">
-                {currentStepIndex + 1}/{sequence.steps.length}
-              </span>
-            )}
-            {mirrorMode && !activeGlbUrl && (
-              <span className="shrink-0 rounded bg-purple-500/25 px-1 text-[9px] font-bold text-purple-200">
-                CERMIN
-              </span>
-            )}
-          </div>
-          {glbError && (
-            <div className="pointer-events-auto mt-1.5 rounded-lg border border-red-500/40 bg-red-950/85 px-2.5 py-1 text-[10px] text-red-200">
-              {glbError}
-            </div>
-          )}
-        </div>
-
-        {/* Sudut Kanan Atas: Toggle 3D | YouTube + Kontrol Minimalis */}
-        <div className="absolute top-2.5 right-2.5 flex max-w-[70%] flex-col items-end gap-1 sm:top-3 sm:right-3 sm:max-w-none">
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            {/* Switch 3D vs YouTube vs Mati (Selalu tampil di semua mode) */}
-            <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-black/75 p-0.5 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => setViewMode('3d')}
-                className="flex items-center gap-1 rounded-full bg-blue-500 px-2 py-1 text-[10px] font-bold text-white transition"
-              >
-                <Box className="h-3 w-3" />
-                <span>3D</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onPauseForScrub();
-                  setViewMode('youtube');
-                }}
-                className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:text-white"
-              >
-                <PlayCircle className="h-3 w-3" />
-                <span>YouTube</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onPauseForScrub();
-                  setViewMode('off');
-                }}
-                title="Matikan visualisasi 3D & YouTube (Mode Fokus)"
-                className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:text-white"
-              >
-                <EyeOff className="h-3 w-3" />
-                <span>Mati</span>
-              </button>
+          <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
+            {/* Pojok Kiri Atas: 1 Pill Judul Gerakan Aktif */}
+            <div className="min-w-0 flex-1">
+              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#090D16]/80 px-2.5 py-1.5 backdrop-blur-md">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${disciplineDot}`} />
+                <span className="truncate text-[11px] font-semibold text-slate-100">
+                  {activeGlbUrl ? customGlbName || 'GLB Rig' : sequence.title}
+                </span>
+              </div>
+              {glbError && (
+                <div className="pointer-events-auto mt-1.5 rounded-lg border border-red-500/40 bg-red-950/90 px-2.5 py-1 text-[10px] text-red-200">
+                  {glbError}
+                </div>
+              )}
             </div>
 
-            {isTatami && (
-            <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-black/65 p-0.5 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => setCinemaMode((v) => !v)}
-                title="Cinema Mode (sembunyikan semua panah/overlay seperti video studio)"
-                className={`rounded-full p-1.5 transition ${
-                  cinemaMode
-                    ? 'bg-cyan-500/25 text-cyan-200'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Film className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="Muat animasi 3D rigged (.glb/.gltf)"
-                className={`flex items-center gap-1 rounded-full px-1.5 py-1 text-[10px] font-bold transition ${
-                  activeGlbUrl
-                    ? 'bg-emerald-500/25 text-emerald-200'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Box className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">GLB</span>
-              </button>
+            {/* Pojok Kanan Atas: Switch 3D | Video | Mati + 1 Ikon Kamera */}
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1">
+              {renderModeSwitch(true)}
+              {isTatami && (
+                <button
+                  type="button"
+                  onClick={() => setCameraSheetOpen(true)}
+                  aria-label="Pengaturan kamera & tampilan 3D"
+                  title="Kamera, Helm, Mirror & GLB"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-white/[0.12] bg-[#090D16]/85 text-slate-200 backdrop-blur-md transition hover:border-white/25 hover:text-white active:scale-[0.94] sm:h-8 sm:w-8"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </button>
+              )}
               {activeGlbUrl && (
                 <button
                   type="button"
                   onClick={handleClearGlb}
-                  title="Tutup GLB dan kembali ke Mannequin Prosedural"
-                  className="rounded-full p-1 text-red-300 hover:bg-red-500/20"
+                  title="Tutup model GLB"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-red-500/40 bg-red-950/80 text-red-200 sm:h-8 sm:w-8"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
-              {!activeGlbUrl && (
-                <>
-                  <button
-                    type="button"
-                    onClick={onToggleSuperSafe}
-                    title="Helm SuperSafe (mode Kudo)"
-                    className={`rounded-full p-1.5 transition ${
-                      showSuperSafe && sequence.discipline === 'kudo'
-                        ? 'bg-red-500/25 text-red-200'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Shield className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAutoFollow((prev) => {
-                        const next = !prev;
-                        if (next) setPresetVersion((v) => v + 1);
-                        return next;
-                      });
-                    }}
-                    title="Auto-Follow Camera"
-                    className={`rounded-full p-1.5 transition ${
-                      autoFollow
-                        ? 'bg-blue-500/25 text-blue-200'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Focus className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowSubtitle((v) => !v)}
-                    title="Tampilkan / sembunyikan subtitle biomekanika"
-                    className={`rounded-full p-1.5 transition ${
-                      showSubtitle
-                        ? 'bg-amber-500/25 text-amber-200'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Subtitles className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMirrorMode((v) => !v)}
-                    title="Mirror Mode (Cermin)"
-                    className={`rounded-full p-1.5 transition ${
-                      mirrorMode
-                        ? 'bg-purple-500/25 text-purple-200'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <FlipHorizontal2 className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowArrows((v) => !v)}
-                    title="Tampilkan / sembunyikan panah, trail & pivot"
-                    className={`rounded-full p-1.5 transition ${
-                      showArrows && !cinemaMode
-                        ? 'bg-slate-700/80 text-white'
-                        : 'text-slate-500 hover:text-white'
-                    }`}
-                  >
-                    {showArrows && !cinemaMode ? (
-                      <Eye className="h-3.5 w-3.5" />
-                    ) : (
-                      <EyeOff className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </>
-              )}
             </div>
-            )}
           </div>
-
-            {/* Preset kamera mungil (desktop) */}
-            {isTatami && (
-            <div className="hidden items-center gap-0.5 rounded-full border border-white/10 bg-black/65 p-0.5 backdrop-blur-md sm:flex">
-              {CAMERA_LABELS.map((cam) => (
-                <button
-                  key={cam.id}
-                  type="button"
-                  onClick={() => handlePreset(cam.id)}
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition ${
-                    cameraPreset === cam.id
-                      ? 'bg-white/15 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {cam.label}
-                </button>
-              ))}
-            </div>
-            )}
-
-            {/* Pemilih clip jika file .glb memiliki >1 animasi */}
-            {isTatami && activeGlbUrl && glbClips.length > 1 && (
-              <div className="flex flex-wrap justify-end gap-1 rounded-xl border border-emerald-500/30 bg-black/80 p-1 backdrop-blur-md">
-                {glbClips.map((clipName, idx) => (
-                  <button
-                    key={`${clipName}-${idx}`}
-                    type="button"
-                    onClick={() => setActiveClipIdx(idx)}
-                    className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold transition ${
-                      activeClipIdx === idx
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    {clipName}
-                  </button>
-                ))}
-              </div>
-            )}
-        </div>
-        </>
         )}
       </div>
 
-      {/* ============ DOCK SUBTITLE & KONTROL (DI LUAR AREA GERAK 3D / PLAYER YOUTUBE) ============ */}
-      <div className="shrink-0 border-t border-slate-800/80 bg-[#05070c] px-3 pt-2 pb-2.5 sm:px-4">
-        {/* Mode YouTube: Pill lompat antar gerakan + tombol Buka di YouTube ↗ */}
+      {/* DOCK BAWAH MINIMALIS */}
+      <div className="shrink-0 border-t border-white/[0.06] bg-[#090D16] px-3 pt-2 pb-2.5 sm:px-4">
         {viewMode === 'youtube' ? (
           <div className="space-y-1.5">
             {ytResolved.pills.length > 1 && (
-              <div
-                className="flex flex-wrap items-center gap-1"
-                role="group"
-                aria-label="Pilih referensi video gerakan"
-              >
+              <div className="no-scrollbar flex flex-wrap items-center gap-1">
                 {ytResolved.pills.map((pill, idx) => {
                   const isCurrent =
                     activeVideo.videoId === pill.videoId &&
@@ -773,16 +590,16 @@ export function Tatami3DViewport({
                           onSelectStep(pill.stepIndex);
                         }
                       }}
-                      className={`flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap transition ${
+                      className={`flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition active:scale-[0.97] ${
                         isCurrent
-                          ? 'border-red-500/70 bg-red-500/20 text-red-100'
-                          : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                          ? 'border-red-500/50 bg-red-500/15 text-red-200'
+                          : 'border-white/[0.08] bg-[#0F141F] text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       <PlayCircle className="h-3 w-3 shrink-0" />
                       <span>{pill.label}</span>
                       {pill.start > 0 && (
-                        <span className="font-mono text-[9px] text-amber-300">
+                        <span className="font-mono text-[9px] text-amber-300 tabular-nums">
                           {formatTimestamp(pill.start)}
                         </span>
                       )}
@@ -798,17 +615,17 @@ export function Tatami3DViewport({
                   type="button"
                   onClick={onPrevStep}
                   aria-label="Langkah sebelumnya"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-200 ring-1 ring-slate-800 transition hover:bg-slate-800"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#0F141F] text-slate-200 transition active:scale-[0.95]"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={onNextStep}
                   aria-label="Langkah berikutnya"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-200 ring-1 ring-slate-800 transition hover:bg-slate-800"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#0F141F] text-slate-200 transition active:scale-[0.95]"
                 >
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" />
                 </button>
                 <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-300">
                   <span className="font-semibold text-white">{step?.title}:</span>{' '}
@@ -819,235 +636,250 @@ export function Tatami3DViewport({
                 href={ytWatchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[10px] font-bold text-red-200 transition hover:bg-red-500/30 hover:text-white"
+                className="flex h-9 shrink-0 items-center gap-1 rounded-xl border border-red-500/35 bg-red-500/15 px-2.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25 active:scale-[0.97]"
               >
-                <span>Buka di YouTube</span>
+                <span>YouTube</span>
                 <ExternalLink className="h-3 w-3 shrink-0" />
               </a>
             </div>
           </div>
         ) : (
-        <>
-        {showSubtitle && (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/55 px-2.5 py-1.5">
-            <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-200 sm:text-xs">
-              {!activeGlbUrl && (
-                <span className="mr-1.5 font-semibold text-white">
-                  {step?.title}:
-                </span>
-              )}
-              <span className="text-slate-300">{subtitleText}</span>
+          <div className="space-y-2">
+            {/* 1-line Subtitle (tidak menutupi gerakan) */}
+            <p className="truncate text-[11px] font-medium text-slate-300">
+              <span className="font-semibold text-white">{step?.title}:</span>{' '}
+              {subtitleText}
             </p>
-            {isTatami && !activeGlbUrl && (
-              <div className="hidden shrink-0 items-center gap-2 text-[10px] text-slate-400 sm:flex">
-                <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#1d4ed8]" />
-                  Tori ({sequence.discipline === 'kudo' ? 'Kudogi' : sequence.discipline === 'nogi' ? 'No-Gi' : 'BJJ Gi'})
+
+            {/* Scrubber Tipis */}
+            {isTatami ? (
+              <div className="flex items-center gap-2.5">
+                <input
+                  ref={scrubberInputRef}
+                  type="range"
+                  min={0}
+                  max={1000}
+                  defaultValue={0}
+                  aria-label="Timeline scrubber animasi 3D"
+                  onInput={(e) => handleScrub(Number((e.target as HTMLInputElement).value))}
+                  className={`h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/[0.1] outline-none ${
+                    sequence.discipline === 'kudo'
+                      ? 'accent-red-500'
+                      : sequence.discipline === 'nogi'
+                        ? 'accent-amber-400'
+                        : 'accent-blue-500'
+                  }`}
+                />
+                <span
+                  ref={scrubberLabelRef}
+                  className="w-9 shrink-0 text-right font-mono text-[10px] font-bold text-slate-400 tabular-nums"
+                >
+                  0%
                 </span>
-                {poseScene.uke && (
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#475569]" />
-                    Uke
-                  </span>
-                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1">
+                {sequence.steps.map((st, idx) => (
+                  <button
+                    key={`${sequence.id}-${idx}`}
+                    type="button"
+                    onClick={() => onSelectStep(idx)}
+                    title={st.title}
+                    className={`h-1 flex-1 rounded-full transition-all ${
+                      idx === currentStepIndex
+                        ? 'bg-blue-400'
+                        : idx < currentStepIndex
+                          ? 'bg-white/40'
+                          : 'bg-white/10'
+                    }`}
+                  />
+                ))}
               </div>
             )}
-          </div>
-        )}
 
-        {/* Mode Belajar 4 Fase (Kihon & Takedown/Bantingan) */}
-        {!activeGlbUrl && sequence.phaseLabels && sequence.phaseLabels.length > 0 && (
-          <div
-            className="mb-2 grid grid-cols-4 gap-1"
-            role="group"
-            aria-label="Mode belajar 4 fase biomekanika"
-          >
-            {sequence.phaseLabels.map((label, idx) => {
-              const active = idx === currentStepIndex;
-              return (
+            {/* Transport Row Minimalis: Prev / Play / Next + 1 Speed Cycle Button */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={label}
                   type="button"
-                  onClick={() => onSelectStep(idx)}
-                  className={`truncate rounded-lg border px-1.5 py-1 text-[10px] font-bold transition sm:px-2 sm:text-[11px] ${
-                    active
-                      ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
-                      : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200'
+                  onClick={onPrevStep}
+                  disabled={Boolean(activeGlbUrl)}
+                  aria-label="Langkah sebelumnya"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.06] bg-[#0F141F] text-slate-200 transition hover:bg-[#182032] active:scale-[0.95] disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onTogglePlay}
+                  aria-label={isPlaying ? 'Jeda animasi' : 'Putar animasi'}
+                  className={`flex h-10 min-w-[84px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold transition active:scale-[0.96] ${
+                    sequence.discipline === 'kudo'
+                      ? 'bg-red-500 text-white'
+                      : sequence.discipline === 'nogi'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-blue-500 text-white'
                   }`}
                 >
-                  {label}
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{isPlaying ? 'Jeda' : 'Putar'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onNextStep}
+                  disabled={Boolean(activeGlbUrl)}
+                  aria-label="Langkah berikutnya"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.06] bg-[#0F141F] text-slate-200 transition hover:bg-[#182032] active:scale-[0.95] disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {!activeGlbUrl && (
+                  <span className="font-mono text-[11px] font-semibold text-slate-400 tabular-nums">
+                    {currentStepIndex + 1}/{sequence.steps.length}
+                  </span>
+                )}
+                {/* 1 Tombol Cycle Kecepatan: 1x → 1.5x → 0.5x */}
+                <button
+                  type="button"
+                  onClick={() => onChangeSpeed(NEXT_SPEED[playbackSpeed])}
+                  aria-label="Ubah kecepatan animasi"
+                  title="Ketuk untuk ganti kecepatan (1x → 1.5x → 0.5x)"
+                  className="flex h-10 min-w-[52px] items-center justify-center rounded-xl border border-white/[0.08] bg-[#0F141F] px-3 font-mono text-xs font-bold text-white tabular-nums transition hover:bg-[#182032] active:scale-[0.95]"
+                >
+                  {playbackSpeed}x
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Sheet Pengaturan Kamera & Opsi 3D */}
+      <BottomSheet
+        open={cameraSheetOpen}
+        onClose={() => setCameraSheetOpen(false)}
+        title="Kamera & Visual 3D"
+        subtitle="Pilih sudut pandang, overlay biomekanika, atau muat file .GLB"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            {CAMERA_OPTIONS.map((cam) => {
+              const active = cameraPreset === cam.id;
+              return (
+                <button
+                  key={cam.id}
+                  type="button"
+                  onClick={() => {
+                    handlePreset(cam.id);
+                    setCameraSheetOpen(false);
+                  }}
+                  className={`flex min-h-[52px] flex-col items-start justify-center rounded-2xl border px-3 py-2 text-left transition active:scale-[0.97] ${
+                    active
+                      ? 'border-blue-500/45 bg-[#182032] text-white'
+                      : 'border-white/[0.06] bg-[#090D16] text-slate-300 hover:border-white/[0.14]'
+                  }`}
+                >
+                  <span className="text-xs font-bold">{cam.label}</span>
+                  <span className="text-[10px] text-slate-400">{cam.desc}</span>
                 </button>
               );
             })}
           </div>
-        )}
 
-        {/* Timeline Scrubber 0% - 100% */}
-        {isTatami ? (
-          <div className="mb-2 flex items-center gap-2">
-            <div className="relative flex flex-1 items-center">
-              <input
-                ref={scrubberInputRef}
-                type="range"
-                min={0}
-                max={1000}
-                defaultValue={0}
-                aria-label="Timeline scrubber animasi 3D"
-                onInput={(e) =>
-                  handleScrub(Number((e.target as HTMLInputElement).value))
-                }
-                className={`h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-800 outline-none ${
-                  activeGlbUrl
-                    ? 'accent-emerald-400'
-                    : sequence.discipline === 'kudo'
-                      ? 'accent-cyan-400'
-                      : sequence.discipline === 'nogi'
-                        ? 'accent-amber-500'
-                        : 'accent-blue-500'
-                }`}
-              />
-              {!activeGlbUrl && sequence.steps.length > 1 && (
-                <div className="pointer-events-none absolute inset-x-0 flex justify-between px-0.5">
-                  {sequence.steps.map((st, idx) => (
-                    <span
-                      key={`${sequence.id}-m-${idx}`}
-                      title={st.title}
-                      className={`h-2 w-0.5 rounded-full ${
-                        idx === currentStepIndex ? 'bg-white' : 'bg-slate-500/50'
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-            <span
-              ref={scrubberLabelRef}
-              className="w-9 shrink-0 text-right font-mono text-[10px] font-bold text-slate-400"
-            >
-              0%
-            </span>
-          </div>
-        ) : (
-          <div className="mb-2 flex items-center gap-1">
-            {sequence.steps.map((st, idx) => (
-              <button
-                key={`${sequence.id}-${idx}`}
-                type="button"
-                onClick={() => onSelectStep(idx)}
-                title={st.title}
-                className={`h-1.5 flex-1 rounded-full transition-all ${
-                  idx === currentStepIndex
-                    ? 'bg-cyan-400'
-                    : idx < currentStepIndex
-                      ? 'bg-slate-400/60'
-                      : 'bg-slate-800'
-                }`}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Transport & Speed Row */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={onPrevStep}
-              disabled={Boolean(activeGlbUrl)}
-              aria-label="Langkah sebelumnya"
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-slate-200 ring-1 ring-slate-800 transition hover:bg-slate-800 disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onTogglePlay}
-              aria-label={isPlaying ? 'Jeda animasi' : 'Putar animasi'}
-              className={`flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-white transition sm:px-3 ${
-                activeGlbUrl
-                  ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                  : sequence.discipline === 'kudo'
-                    ? 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'
-                    : sequence.discipline === 'nogi'
-                      ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                      : 'bg-blue-500 hover:bg-blue-400'
+              onClick={() => setAutoFollow((v) => !v)}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition active:scale-[0.97] ${
+                autoFollow
+                  ? 'border-blue-500/40 bg-blue-500/15 text-blue-200'
+                  : 'border-white/[0.06] bg-[#090D16] text-slate-400'
               }`}
             >
-              {isPlaying ? (
-                <>
-                  <Pause className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Jeda</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Putar</span>
-                </>
-              )}
+              <Focus className="h-3.5 w-3.5" /> Auto-Follow
             </button>
             <button
               type="button"
-              onClick={onNextStep}
-              disabled={Boolean(activeGlbUrl)}
-              aria-label="Langkah berikutnya"
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-slate-200 ring-1 ring-slate-800 transition hover:bg-slate-800 disabled:opacity-40"
+              onClick={() => setMirrorMode((v) => !v)}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition active:scale-[0.97] ${
+                mirrorMode
+                  ? 'border-purple-500/40 bg-purple-500/15 text-purple-200'
+                  : 'border-white/[0.06] bg-[#090D16] text-slate-400'
+              }`}
             >
-              <ChevronRight className="h-4 w-4" />
+              <FlipHorizontal2 className="h-3.5 w-3.5" /> Mirror Mode
             </button>
-
-            {isTatami && (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handlePreset(cameraPreset === 'behindTori' ? 'cinematic' : 'behindTori')
-                  }
-                  className={`flex h-8 items-center gap-1 rounded-lg px-1.5 text-[10px] font-bold transition sm:hidden ${
-                    cameraPreset === 'behindTori'
-                      ? 'bg-blue-500/25 text-blue-200 ring-1 ring-blue-500/40'
-                      : 'bg-slate-900 text-slate-300 ring-1 ring-slate-800'
-                  }`}
-                >
-                  <Camera className="h-3 w-3" />
-                  <span>Ikuti</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handlePreset(cameraPreset === 'gripFocus' ? 'cinematic' : 'gripFocus')
-                  }
-                  className={`flex h-8 items-center rounded-lg px-1.5 text-[10px] font-bold transition sm:hidden ${
-                    cameraPreset === 'gripFocus'
-                      ? 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-500/40'
-                      : 'bg-slate-900 text-slate-300 ring-1 ring-slate-800'
-                  }`}
-                >
-                  <span>Grip</span>
-                </button>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-0.5 rounded-lg bg-slate-900 p-0.5 ring-1 ring-slate-800">
-            {([0.5, 1, 1.5] as const).map((spd) => (
+            <button
+              type="button"
+              onClick={() => setShowArrows((v) => !v)}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition active:scale-[0.97] ${
+                showArrows && !cinemaMode
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                  : 'border-white/[0.06] bg-[#090D16] text-slate-400'
+              }`}
+            >
+              {showArrows && !cinemaMode ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              Panah &amp; Pivot
+            </button>
+            <button
+              type="button"
+              onClick={() => setCinemaMode((v) => !v)}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition active:scale-[0.97] ${
+                cinemaMode
+                  ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200'
+                  : 'border-white/[0.06] bg-[#090D16] text-slate-400'
+              }`}
+            >
+              <Film className="h-3.5 w-3.5" /> Cinema Mode
+            </button>
+            {sequence.discipline === 'kudo' && (
               <button
-                key={spd}
                 type="button"
-                onClick={() => onChangeSpeed(spd)}
-                className={`rounded-md px-2 py-1 font-mono text-[10px] font-bold transition ${
-                  playbackSpeed === spd
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                onClick={onToggleSuperSafe}
+                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition active:scale-[0.97] ${
+                  showSuperSafe
+                    ? 'border-red-500/40 bg-red-500/15 text-red-200'
+                    : 'border-white/[0.06] bg-[#090D16] text-slate-400'
                 }`}
               >
-                {spd}x
+                <Shield className="h-3.5 w-3.5" /> Helm SuperSafe
               </button>
-            ))}
+            )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-xs font-semibold text-emerald-200 transition active:scale-[0.97]"
+            >
+              <Box className="h-3.5 w-3.5" /> Muat .GLB
+            </button>
           </div>
+
+          {activeGlbUrl && glbClips.length > 1 && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-slate-400 uppercase">Clip Animasi GLB</p>
+              <div className="flex flex-wrap gap-1.5">
+                {glbClips.map((c, idx) => (
+                  <button
+                    key={`${c}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveClipIdx(idx)}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                      activeClipIdx === idx
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-white/[0.06] text-slate-300'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-        </>
-        )}
-      </div>
+      </BottomSheet>
     </div>
   );
 }

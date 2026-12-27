@@ -4,7 +4,8 @@ import {
   BookA,
   Clapperboard,
   Hand,
-  History,
+  Maximize2,
+  Minimize2,
   NotebookPen,
   Pause,
   Play,
@@ -19,7 +20,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { MatLogEntry, ViewportSequence } from '../../types/dojo';
+import type { MatLogEntry, PostSessionPayload } from '../../types/dojo';
 import { GLOSSARY_TERMS } from '../../data/glossary';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import {
@@ -34,14 +35,15 @@ import {
   speakTimerCue,
   type VoiceAccentMode,
 } from '../../utils/dojoAudio';
-import { HistoryModule } from './HistoryModule';
 
-type ToolkitSubTab = 'timer' | 'logbook' | 'scoreboard' | 'glossary' | 'history';
+type ToolkitSubTab = 'timer' | 'logbook' | 'scoreboard' | 'glossary';
 
 interface DojoToolkitModuleProps {
-  activeSequenceId: string;
-  onLoadSequence: (seq: ViewportSequence, autoPlay?: boolean) => void;
   tabataTrigger?: number;
+  drillTrigger?: number;
+  activeDrillLabel?: string | null;
+  onClearDrillLabel?: () => void;
+  onSessionComplete?: (payload: PostSessionPayload) => void;
 }
 type TimerPreset = 'kudo' | 'bjj' | 'tabata' | 'drill' | 'custom';
 
@@ -57,11 +59,14 @@ interface NavigatorWithWakeLock {
 }
 
 export function DojoToolkitModule({
-  activeSequenceId,
-  onLoadSequence,
   tabataTrigger = 0,
+  drillTrigger = 0,
+  activeDrillLabel = null,
+  onClearDrillLabel,
+  onSessionComplete,
 }: DojoToolkitModuleProps) {
   const [subTab, setSubTab] = useState<ToolkitSubTab>('timer');
+  const [matMode, setMatMode] = useState(false);
 
   // ======================== 1. DOJO ROUND TIMER ========================
   const [preset, setPreset] = useState<TimerPreset>('kudo');
@@ -191,6 +196,14 @@ export function DojoToolkitModule({
   }, [tabataTrigger]);
 
   useEffect(() => {
+    if (drillTrigger > 0) {
+      setSubTab('timer');
+      applyPreset('drill');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drillTrigger]);
+
+  useEffect(() => {
     if (!running || phase === 'done') return;
     const id = window.setInterval(() => {
       setTimeLeft((prev) => {
@@ -237,7 +250,14 @@ export function DojoToolkitModule({
           if (round >= rounds) {
             setPhase('done');
             setRunning(false);
+            setMatMode(false);
             if (voiceEnabled) speakTimerCue('done', voiceAccent);
+            onSessionComplete?.({
+              title: activeDrillLabel ? `Drill Selesai: ${activeDrillLabel}` : 'Sesi Round Timer Selesai',
+              discipline: preset === 'bjj' ? 'gi' : preset === 'kudo' ? 'kudo' : 'nogi',
+              techniques: activeDrillLabel ?? `Round Timer ${preset.toUpperCase()} (${rounds}×${fmt(workSec)})`,
+              notes: `Selesai ${rounds} ronde kerja @${fmt(workSec)} dengan istirahat ${fmt(restSec)}.`,
+            });
             return 0;
           }
           setPhase('rest');
@@ -354,14 +374,13 @@ export function DojoToolkitModule({
           Timer bel sintetis, jurnal latihan, papan skor turnamen &amp; kamus pelafalan
         </p>
 
-        <div className="mt-3 flex flex-wrap gap-1 rounded-xl bg-slate-900/80 p-1 ring-1 ring-slate-800">
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl border border-white/[0.06] bg-[#0F141F] p-1 sm:grid-cols-4">
           {(
             [
               { id: 'timer', label: 'Round Timer', icon: Timer },
               { id: 'logbook', label: 'Logbook', icon: NotebookPen },
               { id: 'scoreboard', label: 'Skor & Aturan', icon: Trophy },
               { id: 'glossary', label: `Kamus (${GLOSSARY_TERMS.length})`, icon: BookA },
-              { id: 'history', label: 'Sejarah', icon: History },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -371,11 +390,9 @@ export function DojoToolkitModule({
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`flex min-w-[84px] flex-1 items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition ${
+                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition active:scale-[0.97] ${
                   active
-                    ? t.id === 'history'
-                      ? 'bg-slate-700/80 text-white ring-1 ring-slate-500/60'
-                      : 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/40'
+                    ? 'bg-[#182032] text-emerald-200 ring-1 ring-emerald-500/35'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -387,17 +404,29 @@ export function DojoToolkitModule({
         </div>
       </div>
 
-      {/* ================== SEJARAH & LINEAGE ================== */}
-      {subTab === 'history' && (
-        <HistoryModule
-          activeSequenceId={activeSequenceId}
-          onLoadSequence={onLoadSequence}
-        />
-      )}
-
       {/* ================== 1. ROUND TIMER ================== */}
       {subTab === 'timer' && (
         <div className="space-y-3">
+          {/* Active Drill Label Banner */}
+          {activeDrillLabel && (
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
+                  Sesi Drill Aktif
+                </p>
+                <p className="truncate font-semibold text-white">{activeDrillLabel}</p>
+              </div>
+              {onClearDrillLabel && (
+                <button
+                  type="button"
+                  onClick={onClearDrillLabel}
+                  className="shrink-0 rounded-lg bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-slate-300 hover:text-white"
+                >
+                  Hapus
+                </button>
+              )}
+            </div>
+          )}
           {/* 5 Preset Buttons */}
           <div className="flex flex-wrap gap-1.5">
             {(
@@ -453,7 +482,7 @@ export function DojoToolkitModule({
               </div>
             </div>
 
-            <div className="my-4 font-mono text-6xl font-bold tracking-tight text-white">
+            <div className="my-4 font-mono text-6xl font-bold tracking-tight text-white tabular-nums sm:text-7xl">
               {fmt(timeLeft)}
             </div>
 
@@ -477,7 +506,7 @@ export function DojoToolkitModule({
                   }
                   setRunning((r) => !r);
                 }}
-                className={`flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
+                className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-6 py-2.5 text-sm font-bold transition active:scale-[0.97] ${
                   running ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950'
                 }`}
               >
@@ -497,12 +526,112 @@ export function DojoToolkitModule({
                     window.speechSynthesis.cancel();
                   }
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.06] text-slate-300 transition hover:bg-white/[0.1] active:scale-[0.95]"
                 aria-label="Reset timer"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
+              <button
+                type="button"
+                onClick={() => setMatMode(true)}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#182032] px-3.5 py-2 text-xs font-bold text-white transition hover:border-white/20 active:scale-[0.97]"
+              >
+                <Maximize2 className="h-3.5 w-3.5 text-emerald-400" /> Mat Mode
+              </button>
             </div>
+
+            {/* MAT MODE — Full-Screen High-Contrast Timer (3–5m readability) */}
+            {matMode && (
+              <div
+                className="fixed inset-0 z-[90] flex flex-col items-center justify-between bg-[#05070B] p-6 text-center select-none"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Mat Mode Timer Layar Penuh"
+              >
+                <div className="flex w-full max-w-2xl items-center justify-between">
+                  <div className="text-left">
+                    <p className="font-mono text-sm font-bold text-slate-300 tabular-nums">
+                      RONDE {round} / {rounds}
+                    </p>
+                    {activeDrillLabel && (
+                      <p className="text-xs font-semibold text-emerald-300">
+                        {activeDrillLabel}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-bold tracking-wider uppercase ${
+                        phase === 'work'
+                          ? 'bg-red-500/20 text-red-300'
+                          : phase === 'rest'
+                            ? 'bg-blue-500/20 text-blue-300'
+                            : 'bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
+                      {phase === 'work' ? 'BERTARUNG' : phase === 'rest' ? 'ISTIRAHAT' : 'SELESAI'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMatMode(false)}
+                      aria-label="Keluar dari Mat Mode"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.12] bg-[#0F141F] text-white"
+                    >
+                      <Minimize2 className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="my-auto">
+                  <p
+                    className={`font-mono text-[clamp(5.5rem,24vw,15rem)] leading-none font-bold tracking-tighter tabular-nums ${
+                      phase === 'work'
+                        ? timeLeft <= 10
+                          ? 'text-red-400'
+                          : 'text-white'
+                        : 'text-blue-300'
+                    }`}
+                  >
+                    {fmt(timeLeft)}
+                  </p>
+                  {groundLeft !== null && (
+                    <p className="mt-4 font-mono text-3xl font-bold text-red-400 tabular-nums">
+                      GROUND: {groundLeft}s
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex w-full max-w-md items-center gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!running && phase === 'work' && timeLeft === workSec) {
+                        playBoxingBellStart();
+                        if (voiceEnabled) speakTimerCue('start', voiceAccent, { round });
+                      }
+                      setRunning((r) => !r);
+                    }}
+                    className={`flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl text-lg font-bold transition active:scale-[0.97] ${
+                      running ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950'
+                    }`}
+                  >
+                    {running ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+                    {running ? 'JEDA' : 'MULAI'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGroundLeft((g) => (g === null ? 30 : null))}
+                    className={`flex min-h-[60px] items-center justify-center rounded-2xl px-5 font-mono text-sm font-bold transition active:scale-[0.97] ${
+                      groundLeft !== null
+                        ? 'bg-red-500 text-white'
+                        : 'border border-red-500/40 bg-red-500/15 text-red-200'
+                    }`}
+                  >
+                    {groundLeft !== null ? `${groundLeft}s` : '30s'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Tombol Alarm 30 Detik Ground Limit Kudo */}
             <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3">

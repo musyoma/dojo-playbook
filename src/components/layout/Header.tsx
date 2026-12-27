@@ -1,69 +1,57 @@
 import {
   BookOpen,
   Download,
-  Flame,
-  GitBranch,
-  Swords,
-  Trophy,
+  Dumbbell,
+  GraduationCap,
+  Search,
   Wrench,
 } from 'lucide-react';
 import type { ModuleId } from '../../types/dojo';
+import { DojoLogo } from '../ui/DojoLogo';
 
 interface HeaderProps {
   activeModule: ModuleId;
   onSelectModule: (id: ModuleId) => void;
   showInstallButton: boolean;
   onInstallClick: () => void;
+  onOpenSearch: () => void;
+  onOpenInfo: () => void;
 }
 
 export const NAV_ITEMS: {
   id: ModuleId;
   label: string;
-  shortLabel: string;
-  icon: typeof Flame;
+  icon: typeof GraduationCap;
   accent: string;
+  dot: string;
 }[] = [
   {
-    id: 'kudo',
-    label: 'Kudo & Takedown',
-    shortLabel: 'Kudo',
-    icon: Flame,
-    accent: 'text-red-400',
-  },
-  {
-    id: 'bjj',
-    label: 'BJJ Flowchart',
-    shortLabel: 'BJJ',
-    icon: GitBranch,
+    id: 'learn',
+    label: 'Belajar',
+    icon: GraduationCap,
     accent: 'text-blue-400',
+    dot: 'bg-blue-400',
   },
   {
-    id: 'simulation',
-    label: 'Simulasi',
-    shortLabel: 'Simulasi',
-    icon: Swords,
+    id: 'train',
+    label: 'Latihan',
+    icon: Dumbbell,
     accent: 'text-amber-400',
+    dot: 'bg-amber-400',
   },
   {
     id: 'basics',
-    label: 'Panduan Dasar',
-    shortLabel: 'Dasar',
+    label: 'Dasar',
     icon: BookOpen,
-    accent: 'text-cyan-400',
-  },
-  {
-    id: 'challenge',
-    label: 'Challenge',
-    shortLabel: 'Challenge',
-    icon: Trophy,
-    accent: 'text-orange-400',
+    accent: 'text-red-400',
+    dot: 'bg-red-400',
   },
   {
     id: 'tools',
-    label: 'Dojo Tools',
-    shortLabel: 'Tools',
+    label: 'Tools',
     icon: Wrench,
     accent: 'text-emerald-400',
+    dot: 'bg-emerald-400',
   },
 ];
 
@@ -72,40 +60,28 @@ export function Header({
   onSelectModule,
   showInstallButton,
   onInstallClick,
+  onOpenSearch,
+  onOpenInfo,
 }: HeaderProps) {
   return (
-    <header className="glass-panel sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-800/80 px-4 sm:px-5">
-      {/* Brand */}
-      <div className="flex items-center gap-2.5">
-        <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-red-500/30 via-blue-500/30 to-amber-500/30 ring-1 ring-slate-600/60">
-          <svg
-            viewBox="0 0 32 32"
-            className="h-5 w-5"
-            fill="none"
-            aria-hidden="true"
-          >
-            <circle cx="16" cy="17" r="9" stroke="#3b82f6" strokeWidth="2.2" />
-            <path
-              d="M7 9H25M10 13H22M11.5 9V23M20.5 9V23"
-              stroke="#ef4444"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <circle cx="16" cy="17" r="2" fill="#f59e0b" />
-          </svg>
-        </div>
-        <div className="leading-tight">
-          <span className="font-display text-sm font-bold tracking-tight text-white sm:text-base">
-            Dojo Playbook
-          </span>
-          <span className="hidden text-[10px] font-medium tracking-wider text-slate-400 uppercase sm:block">
-            BJJ Gi/No-Gi &amp; Kudo 3D
-          </span>
-        </div>
-      </div>
+    <header className="glass-panel sticky top-0 z-40 flex h-14 items-center justify-between border-x-0 border-t-0 border-b border-white/[0.06] bg-[#05070B]/85 px-3 sm:px-5">
+      {/* Kiri: Logo Emblem Baru + Dojo Playbook */}
+      <button
+        type="button"
+        onClick={() => onSelectModule('learn')}
+        className="flex shrink-0 items-center gap-2.5 text-left transition active:scale-[0.97]"
+      >
+        <DojoLogo className="h-8 w-8 shrink-0" />
+        <span className="font-display text-sm font-bold tracking-tight text-white sm:text-base">
+          Dojo Playbook
+        </span>
+      </button>
 
-      {/* Desktop Navigation */}
-      <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi modul">
+      {/* Tengah (Desktop): Segmented Control 4 Tab Utama */}
+      <nav
+        className="hidden items-center gap-0.5 rounded-xl border border-white/[0.06] bg-[#0F141F] p-1 lg:flex"
+        aria-label="Navigasi utama"
+      >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeModule === item.id;
@@ -114,10 +90,10 @@ export function Header({
               key={item.id}
               type="button"
               onClick={() => onSelectModule(item.id)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition duration-200 active:scale-[0.97] ${
                 active
-                  ? 'bg-slate-800 text-white ring-1 ring-slate-600/80 shadow-inner'
-                  : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                  ? 'bg-[#182032] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08)]'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               <Icon className={`h-3.5 w-3.5 ${active ? item.accent : ''}`} />
@@ -127,23 +103,42 @@ export function Header({
         })}
       </nav>
 
-      {/* Right actions */}
-      <div className="flex items-center gap-2">
+      {/* Kanan: 3 Tombol Ringkas (Cari, Install, Badge v3.0.0) */}
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label="Cari teknik (Ctrl+K)"
+          title="Cari Cepat (Ctrl+K)"
+          className="flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#0F141F] px-2.5 text-xs font-semibold text-slate-300 transition hover:border-white/[0.14] hover:text-white active:scale-[0.97]"
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span className="hidden xl:inline">Cari</span>
+          <kbd className="hidden rounded bg-white/[0.06] px-1 py-0.5 font-mono text-[9px] text-slate-400 xl:inline">
+            Ctrl+K
+          </kbd>
+        </button>
+
         {showInstallButton && (
           <button
             type="button"
             onClick={onInstallClick}
-            className="flex items-center gap-1.5 rounded-lg bg-blue-500/20 px-2.5 py-1.5 text-xs font-semibold text-blue-200 ring-1 ring-blue-500/40 transition hover:bg-blue-500/30"
+            className="flex h-9 items-center gap-1 rounded-xl border border-blue-500/35 bg-blue-500/15 px-2.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/25 active:scale-[0.97]"
           >
             <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Install App</span>
-            <span className="sm:hidden">Install</span>
+            <span className="hidden sm:inline">Install</span>
           </button>
         )}
-        <div className="hidden items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 py-1 text-[10px] font-medium text-slate-400 ring-1 ring-slate-800 sm:flex">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-          PWA Ready
-        </div>
+
+        <button
+          type="button"
+          onClick={onOpenInfo}
+          title="Changelog, Status PWA & Backup/Restore JSON"
+          className="flex h-9 items-center rounded-xl border border-white/[0.08] bg-[#0F141F] px-2.5 font-mono text-[11px] font-bold tracking-tight text-slate-200 transition hover:border-red-500/40 hover:text-white active:scale-[0.97]"
+        >
+          <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-red-500" />
+          v3.0.0
+        </button>
       </div>
     </header>
   );

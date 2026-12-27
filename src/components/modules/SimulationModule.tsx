@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Flame,
@@ -18,12 +18,20 @@ import { useLocalStorage } from '../../hooks/useLocalStorage';
 
 interface SimulationModuleProps {
   onLoadSequence: (seq: ViewportSequence, autoPlay?: boolean) => void;
+  forcedSubTab?: 'quiz' | 'counter';
 }
 
 type SimFilter = 'all' | 'kudo' | 'gi' | 'nogi';
 
-export function SimulationModule({ onLoadSequence }: SimulationModuleProps) {
-  const [subTab, setSubTab] = useState<'quiz' | 'counter'>('quiz');
+export function SimulationModule({
+  onLoadSequence,
+  forcedSubTab,
+}: SimulationModuleProps) {
+  const [subTab, setSubTab] = useState<'quiz' | 'counter'>(forcedSubTab ?? 'quiz');
+
+  useEffect(() => {
+    if (forcedSubTab) setSubTab(forcedSubTab);
+  }, [forcedSubTab]);
   const [cfSearch, setCfSearch] = useState('');
   const [cfFilter, setCfFilter] = useState<SimFilter>('all');
   const [activeProblemId, setActiveProblemId] = useState<string>(COUNTER_PROBLEMS[0].id);
@@ -153,6 +161,7 @@ export function SimulationModule({ onLoadSequence }: SimulationModuleProps) {
           Uji insting taktis atau cari solusi cepat saat kena posisi sulit di sparring
         </p>
 
+        {!forcedSubTab && (
         <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-900/80 p-1 ring-1 ring-slate-800">
           <button
             type="button"
@@ -177,6 +186,7 @@ export function SimulationModule({ onLoadSequence }: SimulationModuleProps) {
             <HelpCircle className="h-3.5 w-3.5" /> Lagi Kena Apa? ({COUNTER_PROBLEMS.length})
           </button>
         </div>
+        )}
       </div>
 
       {subTab === 'counter' && (

@@ -18,9 +18,9 @@ export default defineConfig({
         name: 'Dojo Playbook — BJJ & Kudo 3D',
         short_name: 'Dojo Playbook',
         description:
-          'Panduan interaktif 3D BJJ (Gi & No-Gi / Luta Livre) dan Kudo (Daido Juku)',
-        theme_color: '#0b1120',
-        background_color: '#0b1120',
+          'Dojo Playbook v3.0.0 Native Premium — Panduan interaktif 3D BJJ (Gi & No-Gi / Luta Livre) dan Kudo (Daido Juku)',
+        theme_color: '#05070B',
+        background_color: '#05070B',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
         prefer_related_applications: false,
@@ -30,19 +30,19 @@ export default defineConfig({
         lang: 'id',
         icons: [
           {
-            src: `${basePath}pwa-192x192.png`,
+            src: `${basePath}icon-192.png`,
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: `${basePath}pwa-512x512.png`,
+            src: `${basePath}icon-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: `${basePath}pwa-maskable-512x512.png`,
+            src: `${basePath}maskable-icon-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

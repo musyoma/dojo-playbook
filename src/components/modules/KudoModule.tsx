@@ -6,11 +6,13 @@ import {
   Flame,
   Layers,
   Pause,
+  Pin,
   Play,
   RotateCcw,
   RotateCw,
   Search,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Target,
   Timer,
@@ -24,8 +26,10 @@ import type {
   KihonGroup,
   KudoCategory,
   KudoCombo,
+  PinnedItem,
   ViewportSequence,
 } from '../../types/dojo';
+import { BottomSheet } from '../ui/BottomSheet';
 import { KIHON_TECHNIQUES, kihonToSequence } from '../../data/kihon';
 import {
   KUDO_CATEGORIES,
@@ -49,6 +53,9 @@ interface KudoModuleProps {
   currentStepIndex: number;
   onLoadSequence: (seq: ViewportSequence, autoPlay?: boolean) => void;
   onSelectStep: (idx: number) => void;
+  isPinned?: (id: string) => boolean;
+  onTogglePin?: (item: PinnedItem) => void;
+  onDrillInTimer?: (label: string) => void;
 }
 
 type KudoSubTab = 'kihon' | 'playbook' | 'takedown' | 'shadowboxing' | 'matrix' | 'custom';
@@ -69,12 +76,16 @@ export function KudoModule({
   currentStepIndex,
   onLoadSequence,
   onSelectStep,
+  isPinned,
+  onTogglePin,
+  onDrillInTimer,
 }: KudoModuleProps) {
   const [subTab, setSubTab] = useState<KudoSubTab>('kihon');
   const [kihonGroupFilter, setKihonGroupFilter] = useState<'all' | KihonGroup>('all');
   const [search, setSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState<'Semua' | DifficultyLevel>('Semua');
   const [categoryFilter, setCategoryFilter] = useState<'Semua' | KudoCategory>('Semua');
+  const [catSheetOpen, setCatSheetOpen] = useState(false);
 
   // Shadowboxing state
   const [roundDurationSec, setRoundDurationSec] = useState(180);
@@ -525,6 +536,42 @@ export function KudoModule({
                           ))}
                         </ul>
                       </div>
+
+                      <div className="flex gap-2">
+                        {onTogglePin && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onTogglePin({
+                                id: `kihon-${tech.id}`,
+                                title: tech.name,
+                                category: 'Kudo Kihon',
+                                discipline: 'kudo',
+                                targetTab: 'learn',
+                                learnSubTab: 'kudo',
+                                sequence: kihonToSequence(tech),
+                              })
+                            }
+                            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition active:scale-[0.97] ${
+                              isPinned?.(`kihon-${tech.id}`)
+                                ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
+                                : 'bg-white/[0.06] text-slate-200 hover:bg-white/[0.1]'
+                            }`}
+                          >
+                            <Pin className="h-3.5 w-3.5" />
+                            {isPinned?.(`kihon-${tech.id}`) ? 'Tersimpan' : 'Pin'}
+                          </button>
+                        )}
+                        {onDrillInTimer && (
+                          <button
+                            type="button"
+                            onClick={() => onDrillInTimer(tech.name)}
+                            className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-[0.97]"
+                          >
+                            <Timer className="h-4 w-4" /> Drill di Timer
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -567,21 +614,66 @@ export function KudoModule({
               ))}
             </div>
 
-            <select
-              value={categoryFilter}
-              onChange={(e) =>
-                setCategoryFilter(e.target.value as 'Semua' | KudoCategory)
-              }
-              aria-label="Filter kategori kombo"
-              className="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-2 text-xs text-slate-200 focus:border-red-500/60 focus:outline-none"
+            <button
+              type="button"
+              onClick={() => setCatSheetOpen(true)}
+              className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#090D16] px-3 py-2 text-left text-xs text-slate-200 transition hover:border-white/[0.16] active:scale-[0.99]"
             >
-              <option value="Semua">Semua Kategori ({KUDO_COMBOS.length})</option>
-              {KUDO_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat} ({KUDO_COMBOS.filter((c) => c.category === cat).length})
-                </option>
-              ))}
-            </select>
+              <span className="flex min-w-0 items-center gap-2">
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-red-400" />
+                <span className="truncate font-medium">
+                  {categoryFilter === 'Semua'
+                    ? `Semua Kategori (${KUDO_COMBOS.length})`
+                    : categoryFilter}
+                </span>
+              </span>
+              <span className="shrink-0 text-[10px] font-bold text-slate-400">Pilih</span>
+            </button>
+
+            <BottomSheet
+              open={catSheetOpen}
+              onClose={() => setCatSheetOpen(false)}
+              title="Filter Kategori Kombo"
+              subtitle="Pilih kategori Kudo & BJJ Chain Takedowns"
+            >
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter('Semua');
+                    setCatSheetOpen(false);
+                  }}
+                  className={`flex min-h-[44px] w-full items-center justify-between rounded-xl px-3.5 text-xs font-semibold transition ${
+                    categoryFilter === 'Semua'
+                      ? 'bg-red-500/20 text-red-200 ring-1 ring-red-500/40'
+                      : 'bg-[#090D16] text-slate-300 hover:bg-[#182032]'
+                  }`}
+                >
+                  <span>Semua Kategori</span>
+                  <span className="font-mono tabular-nums">{KUDO_COMBOS.length}</span>
+                </button>
+                {KUDO_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter(cat);
+                      setCatSheetOpen(false);
+                    }}
+                    className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3.5 text-left text-xs font-semibold transition ${
+                      categoryFilter === cat
+                        ? 'bg-red-500/20 text-red-200 ring-1 ring-red-500/40'
+                        : 'bg-[#090D16] text-slate-300 hover:bg-[#182032]'
+                    }`}
+                  >
+                    <span className="truncate">{cat}</span>
+                    <span className="shrink-0 font-mono tabular-nums">
+                      {KUDO_COMBOS.filter((c) => c.category === cat).length}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </BottomSheet>
           </div>
 
           {/* Count info */}
@@ -690,6 +782,42 @@ export function KudoModule({
                         <p className="mt-1 text-xs leading-relaxed text-amber-100/90">
                           {combo.tip}
                         </p>
+                      </div>
+
+                      <div className="flex gap-2">
+                        {onTogglePin && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onTogglePin({
+                                id: `combo-${combo.id}`,
+                                title: combo.name,
+                                category: combo.level,
+                                discipline: combo.disciplineTag ?? 'kudo',
+                                targetTab: 'learn',
+                                learnSubTab: 'kudo',
+                                sequence: comboToSequence(combo),
+                              })
+                            }
+                            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition active:scale-[0.97] ${
+                              isPinned?.(`combo-${combo.id}`)
+                                ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
+                                : 'bg-white/[0.06] text-slate-200 hover:bg-white/[0.1]'
+                            }`}
+                          >
+                            <Pin className="h-3.5 w-3.5" />
+                            {isPinned?.(`combo-${combo.id}`) ? 'Tersimpan' : 'Pin'}
+                          </button>
+                        )}
+                        {onDrillInTimer && (
+                          <button
+                            type="button"
+                            onClick={() => onDrillInTimer(combo.name)}
+                            className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-[0.97]"
+                          >
+                            <Timer className="h-4 w-4" /> Drill di Timer
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1077,6 +1205,9 @@ export function KudoModule({
           currentStepIndex={currentStepIndex}
           onLoadSequence={onLoadSequence}
           onSelectStep={onSelectStep}
+          isPinned={isPinned}
+          onTogglePin={onTogglePin}
+          onDrillInTimer={onDrillInTimer}
         />
       )}
 
