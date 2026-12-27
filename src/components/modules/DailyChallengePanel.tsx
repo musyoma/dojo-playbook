@@ -1,0 +1,350 @@
+import { useMemo } from 'react';
+import {
+  Check,
+  Flame,
+  RotateCcw,
+  Timer,
+  Trophy,
+} from 'lucide-react';
+import {
+  CHALLENGE_QUESTS,
+  computeRank,
+  computeStreak,
+  emptyCounts,
+  getDayProgressPct,
+  getTodayKey,
+  isDayComplete,
+  TIER_META,
+  type ChallengeQuest,
+  type ChallengeTier,
+  type DailyChallengeRecord,
+  type DailyChallengeState,
+} from '../../data/dailyChallenge';
+import { useLocalStorage } from '../../hooks/useLocalStorage';
+import { playBoxingBellStart } from '../../utils/dojoAudio';
+
+interface DailyChallengePanelProps {
+  onOpenTabata: () => void;
+}
+
+const INITIAL_STATE: DailyChallengeState = {
+  days: {},
+  preferredTier: 'saitama',
+};
+
+const SHORT_DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+export function DailyChallengePanel({ onOpenTabata }: DailyChallengePanelProps) {
+  const [state, setState] = useLocalStorage<DailyChallengeState>(
+    'dojo-daily-challenge-v1',
+    INITIAL_STATE
+  );
+
+  const todayKey = getTodayKey(0);
+  const todayRecord: DailyChallengeRecord = state.days[todayKey] ?? {
+    tier: state.preferredTier,
+    counts: emptyCounts(),
+  };
+
+  const progressPct = getDayProgressPct(todayRecord);
+  const completedToday = isDayComplete(todayRecord);
+
+  const totalCompletedDays = useMemo(
+    () => Object.values(state.days).filter((d) => isDayComplete(d)).length,
+    [state.days]
+  );
+  const streak = useMemo(() => computeStreak(state.days), [state.days]);
+  const rank = useMemo(() => computeRank(totalCompletedDays), [totalCompletedDays]);
+
+  const last7Days = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const offset = i - 6;
+      const key = getTodayKey(offset);
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return {
+        key,
+        dayLabel: SHORT_DAY_LABELS[d.getDay()],
+        dateNum: d.getDate(),
+        done: isDayComplete(state.days[key]),
+        isToday: offset === 0,
+      };
+    });
+  }, [state.days]);
+
+  const setTier = (tier: ChallengeTier) => {
+    setState((prev) => ({
+      ...prev,
+      preferredTier: tier,
+      days: {
+        ...prev.days,
+        [todayKey]: {
+          tier,
+          counts: prev.days[todayKey]?.counts ?? emptyCounts(),
+          completedAt: prev.days[todayKey]?.completedAt,
+        },
+      },
+    }));
+  };
+
+  const updateQuest = (questId: ChallengeQuest['id'], nextVal: number) => {
+    setState((prev) => {
+      const cur: DailyChallengeRecord = prev.days[todayKey] ?? {
+        tier: prev.preferredTier,
+        counts: emptyCounts(),
+      };
+      const wasDone = isDayComplete(cur);
+      const updatedRecord: DailyChallengeRecord = {
+        ...cur,
+        counts: {
+          ...cur.counts,
+          [questId]: Math.max(0, nextVal),
+        },
+      };
+      const nowDone = isDayComplete(updatedRecord);
+      if (!wasDone && nowDone) {
+        updatedRecord.completedAt = Date.now();
+        playBoxingBellStart();
+      }
+      return {
+        ...prev,
+        days: {
+          ...prev.days,
+          [todayKey]: updatedRecord,
+        },
+      };
+    });
+  };
+
+  const resetToday = () => {
+    setState((prev) => ({
+      ...prev,
+      days: {
+        ...prev.days,
+        [todayKey]: {
+          tier: prev.preferredTier,
+          counts: emptyCounts(),
+        },
+      },
+    }));
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Header Stats: Streak, Total Hari, Rank */}
+      <div className="grid grid-cols-3 gap-1.5">
+        <div className="glass-card rounded-xl p-2.5 text-center">
+          <p className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
+            <Flame className="h-3 w-3 text-amber-400" /> Streak
+          </p>
+          <p className="mt-0.5 font-mono text-lg font-bold text-amber-300">
+            {streak} hari
+          </p>
+        </div>
+        <div className="glass-card rounded-xl p-2.5 text-center">
+          <p className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
+            <Check className="h-3 w-3 text-emerald-400" /> Tuntas
+          </p>
+          <p className="mt-0.5 font-mono text-lg font-bold text-emerald-300">
+            {totalCompletedDays} hari
+          </p>
+        </div>
+        <div className="glass-card rounded-xl p-2.5 text-center">
+          <p className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
+            <Trophy className="h-3 w-3 text-cyan-400" /> Rank
+          </p>
+          <p className={`mt-0.5 truncate text-xs font-bold ${rank.color}`}>
+            {rank.name}
+          </p>
+        </div>
+      </div>
+
+      {/* Tier Selector */}
+      <div className="glass-card space-y-2.5 rounded-2xl p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="font-display text-sm font-bold text-white">
+              Daily Challenge (Saitama Training)
+            </h2>
+            <p className="text-[11px] text-slate-400">
+              {TIER_META[todayRecord.tier].desc}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={resetToday}
+            title="Reset progres hari ini"
+            className="rounded-lg bg-slate-800 p-1.5 text-slate-400 hover:text-white"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {(['beginner', 'fighter', 'saitama'] as const).map((tier) => {
+            const active = todayRecord.tier === tier;
+            const activeCls =
+              tier === 'saitama'
+                ? 'bg-red-500 text-white'
+                : tier === 'fighter'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-emerald-500 text-slate-950';
+            return (
+              <button
+                key={tier}
+                type="button"
+                onClick={() => setTier(tier)}
+                className={`min-w-[96px] flex-1 rounded-xl px-2.5 py-2 text-[11px] font-bold transition ${
+                  active ? activeCls : 'bg-slate-800/80 text-slate-400 hover:text-white'
+                }`}
+              >
+                {TIER_META[tier].label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Daily Progress Bar */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-semibold text-slate-300">
+              Progres Hari Ini ({todayKey})
+            </span>
+            <span
+              className={`font-mono font-bold ${
+                completedToday ? 'text-emerald-300' : 'text-amber-300'
+              }`}
+            >
+              {progressPct}% {completedToday ? '• SELESAI!' : ''}
+            </span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-slate-800">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                completedToday
+                  ? 'bg-gradient-to-r from-emerald-400 to-cyan-400'
+                  : 'bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400'
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Celebration Banner */}
+      {completedToday && (
+        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/15 p-3 text-center">
+          <p className="font-display text-sm font-bold text-emerald-200">
+            OSS! Misi Harian {TIER_META[todayRecord.tier].badge} Tuntas!
+          </p>
+          <p className="mt-0.5 text-[11px] text-emerald-100/80">
+            Daya tahanmu meningkat +1 hari menuju rank berikutnya ({totalCompletedDays}/{rank.nextAt} hari).
+          </p>
+        </div>
+      )}
+
+      {/* Quest Cards */}
+      <div className="space-y-2">
+        {CHALLENGE_QUESTS.map((q) => {
+          const target = q.targets[todayRecord.tier];
+          const val = todayRecord.counts[q.id] ?? 0;
+          const pct = Math.min(100, Math.round((val / target) * 100));
+          const done = val >= target;
+
+          return (
+            <div
+              key={q.id}
+              className={`glass-card space-y-2 rounded-2xl p-3 transition ${
+                done ? 'border-emerald-500/50 bg-emerald-950/20' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className={`text-xs font-bold sm:text-sm ${done ? 'text-emerald-300' : 'text-white'}`}>
+                    {q.label}
+                  </p>
+                  <p className="text-[10px] text-slate-400">{q.tip}</p>
+                </div>
+                <span className="shrink-0 font-mono text-xs font-bold text-slate-200">
+                  <span className={done ? 'text-emerald-300' : q.accent}>{val}</span> / {target}{' '}
+                  <span className="text-[10px] text-slate-400">{q.unit}</span>
+                </span>
+              </div>
+
+              <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    done ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => updateQuest(q.id, val + q.stepSmall)}
+                  className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-100 hover:bg-slate-700"
+                >
+                  +{q.stepSmall} {q.unit}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateQuest(q.id, val + q.stepLarge)}
+                  className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-amber-300 hover:bg-slate-700"
+                >
+                  +{q.stepLarge} {q.unit}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateQuest(q.id, done ? 0 : target)}
+                  className={`ml-auto flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    done
+                      ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                      : 'bg-blue-500/20 text-blue-200 ring-1 ring-blue-500/40 hover:bg-blue-500/30'
+                  }`}
+                >
+                  <Check className="h-3 w-3" /> {done ? 'Selesai' : 'Penuh'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 7-Day Consistency Calendar + Shortcut to Tabata Timer */}
+      <div className="glass-card space-y-2.5 rounded-2xl p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+            Konsistensi 7 Hari Terakhir
+          </p>
+          <button
+            type="button"
+            onClick={onOpenTabata}
+            className="flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[10px] font-bold text-emerald-200 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
+          >
+            <Timer className="h-3 w-3" /> Buka Timer Tabata
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1">
+          {last7Days.map((d) => (
+            <div
+              key={d.key}
+              className={`flex flex-col items-center rounded-xl border py-1.5 text-[10px] ${
+                d.done
+                  ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200'
+                  : d.isToday
+                    ? 'border-amber-500/50 bg-amber-500/10 text-amber-200'
+                    : 'border-slate-800 bg-slate-950/60 text-slate-500'
+              }`}
+            >
+              <span className="font-semibold">{d.dayLabel}</span>
+              <span className="font-mono font-bold">{d.dateNum}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

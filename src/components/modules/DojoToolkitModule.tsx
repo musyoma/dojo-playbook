@@ -3,6 +3,7 @@ import {
   Bell,
   BookA,
   Clapperboard,
+  Flame,
   Hand,
   NotebookPen,
   Pause,
@@ -29,11 +30,13 @@ import {
   playIntervalDoubleClap,
   playRefereeWhistle,
   setAudioMasterVolume,
-  speakCallout,
   speakTerm,
+  speakTimerCue,
+  type VoiceAccentMode,
 } from '../../utils/dojoAudio';
+import { DailyChallengePanel } from './DailyChallengePanel';
 
-type ToolkitSubTab = 'timer' | 'logbook' | 'scoreboard' | 'glossary';
+type ToolkitSubTab = 'timer' | 'challenge' | 'logbook' | 'scoreboard' | 'glossary';
 type TimerPreset = 'kudo' | 'bjj' | 'tabata' | 'drill' | 'custom';
 
 interface WakeLockSentinelLike {
@@ -63,6 +66,7 @@ export function DojoToolkitModule() {
   // Audio boost, warning, drill interval & voice callout
   const [volumePct, setVolumePct] = useLocalStorage<number>('dojo-timer-volume-v1', 120);
   const [voiceEnabled, setVoiceEnabled] = useLocalStorage<boolean>('dojo-timer-voice-v1', true);
+  const [voiceAccent, setVoiceAccent] = useLocalStorage<VoiceAccentMode>('dojo-voice-accent-v1', 'auto');
   const [warningSec, setWarningSec] = useState<0 | 10 | 15 | 30>(10);
   const [drillIntervalSec, setDrillIntervalSec] = useState<0 | 20 | 30 | 60>(0);
   const [wakeLockActive, setWakeLockActive] = useState(false);
@@ -185,7 +189,7 @@ export function DojoToolkitModule() {
           ) {
             warnedRef.current = true;
             playClapperWarning();
-            if (voiceEnabled) speakCallout(`${warningSec} detik lagi!`);
+            if (voiceEnabled) speakTimerCue('warning', voiceAccent, { sec: warningSec });
           }
 
           // 2) Interval drill double-clap di tengah ronde kerja
@@ -197,7 +201,7 @@ export function DojoToolkitModule() {
             (workSec - next) % drillIntervalSec === 0
           ) {
             playIntervalDoubleClap();
-            if (voiceEnabled) speakCallout('Ganti posisi!');
+            if (voiceEnabled) speakTimerCue('switch', voiceAccent);
           }
 
           // 3) Hitungan mundur 3–2–1 sebelum pergantian fase
@@ -215,11 +219,11 @@ export function DojoToolkitModule() {
           if (round >= rounds) {
             setPhase('done');
             setRunning(false);
-            if (voiceEnabled) speakCallout('Latihan selesai, Oss!');
+            if (voiceEnabled) speakTimerCue('done', voiceAccent);
             return 0;
           }
           setPhase('rest');
-          if (voiceEnabled) speakCallout('Istirahat!');
+          if (voiceEnabled) speakTimerCue('rest', voiceAccent);
           return restSec;
         }
 
@@ -227,18 +231,18 @@ export function DojoToolkitModule() {
         setRound(nextRound);
         setPhase('work');
         playBoxingBellStart();
-        if (voiceEnabled) speakCallout(`Ronde ${nextRound}, Mulai!`);
+        if (voiceEnabled) speakTimerCue('start', voiceAccent, { round: nextRound });
         return workSec;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, phase, round, rounds, workSec, restSec, warningSec, drillIntervalSec, voiceEnabled]);
+  }, [running, phase, round, rounds, workSec, restSec, warningSec, drillIntervalSec, voiceEnabled, voiceAccent]);
 
   useEffect(() => {
     if (groundLeft === null) return;
     if (groundLeft <= 0) {
       playRefereeWhistle();
-      if (voiceEnabled) speakCallout('30 detik selesai!');
+      if (voiceEnabled) speakTimerCue('ground30', voiceAccent);
       setGroundLeft(null);
       return;
     }
@@ -249,7 +253,7 @@ export function DojoToolkitModule() {
       setGroundLeft((g) => (g === null ? null : g - 1));
     }, 1000);
     return () => window.clearTimeout(id);
-  }, [groundLeft, voiceEnabled]);
+  }, [groundLeft, voiceEnabled, voiceAccent]);
 
   const fmt = (sec: number) =>
     `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -332,10 +336,11 @@ export function DojoToolkitModule() {
           Timer bel sintetis, jurnal latihan, papan skor turnamen &amp; kamus pelafalan
         </p>
 
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-900/80 p-1 ring-1 ring-slate-800 sm:grid-cols-4">
+        <div className="mt-3 flex flex-wrap gap-1 rounded-xl bg-slate-900/80 p-1 ring-1 ring-slate-800">
           {(
             [
               { id: 'timer', label: 'Round Timer', icon: Timer },
+              { id: 'challenge', label: 'Challenge', icon: Flame },
               { id: 'logbook', label: 'Logbook', icon: NotebookPen },
               { id: 'scoreboard', label: 'Skor & Aturan', icon: Trophy },
               { id: 'glossary', label: `Kamus (${GLOSSARY_TERMS.length})`, icon: BookA },
@@ -348,9 +353,11 @@ export function DojoToolkitModule() {
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`flex items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition ${
+                className={`flex min-w-[84px] flex-1 items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition ${
                   active
-                    ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/40'
+                    ? t.id === 'challenge'
+                      ? 'bg-red-500/20 text-red-200 ring-1 ring-red-500/40'
+                      : 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/40'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -361,6 +368,16 @@ export function DojoToolkitModule() {
           })}
         </div>
       </div>
+
+      {/* ================== DAILY CHALLENGE (SAITAMA) ================== */}
+      {subTab === 'challenge' && (
+        <DailyChallengePanel
+          onOpenTabata={() => {
+            applyPreset('tabata');
+            setSubTab('timer');
+          }}
+        />
+      )}
 
       {/* ================== 1. ROUND TIMER ================== */}
       {subTab === 'timer' && (
@@ -434,13 +451,13 @@ export function DojoToolkitModule() {
                     setTimeLeft(workSec);
                     warnedRef.current = false;
                     playBoxingBellStart();
-                    if (voiceEnabled) speakCallout('Ronde 1, Mulai!');
+                    if (voiceEnabled) speakTimerCue('start', voiceAccent, { round: 1 });
                     setRunning(true);
                     return;
                   }
                   if (!running && phase === 'work' && timeLeft === workSec) {
                     playBoxingBellStart();
-                    if (voiceEnabled) speakCallout(`Ronde ${round}, Mulai!`);
+                    if (voiceEnabled) speakTimerCue('start', voiceAccent, { round });
                   }
                   setRunning((r) => !r);
                 }}
@@ -557,29 +574,34 @@ export function DojoToolkitModule() {
               </div>
               <span
                 className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold ${
-                  volumePct > 100
-                    ? 'bg-amber-500/20 text-amber-300'
-                    : 'bg-slate-800 text-slate-200'
+                  volumePct > 150
+                    ? 'bg-red-500/20 text-red-300'
+                    : volumePct > 100
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'bg-slate-800 text-slate-200'
                 }`}
               >
-                {volumePct}%
+                {volumePct}%{volumePct === 200 ? ' MAX' : ''}
               </span>
             </div>
 
             <input
               type="range"
               min={0}
-              max={150}
-              step={5}
+              max={200}
+              step={10}
               value={volumePct}
-              aria-label="Volume master timer 0 hingga 150 persen"
+              aria-label="Volume master timer 0 hingga 200 persen"
               onChange={(e) => setVolumePct(Number(e.target.value))}
-              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-800 accent-emerald-400"
+              className={`h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-800 ${
+                volumePct > 150 ? 'accent-red-400' : 'accent-emerald-400'
+              }`}
             />
             <div className="flex justify-between text-[10px] text-slate-500">
-              <span>0% (Senyap)</span>
-              <span>100% (Normal)</span>
-              <span>150% (Boost)</span>
+              <span>0%</span>
+              <span>100%</span>
+              <span>150%</span>
+              <span className="font-semibold text-red-300/80">200% Boost</span>
             </div>
 
             <div className="grid gap-2 pt-1 sm:grid-cols-2">
@@ -619,24 +641,57 @@ export function DojoToolkitModule() {
               </label>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2">
-              <div>
-                <p className="font-semibold text-white">Voice Callout (Bahasa Indonesia)</p>
-                <p className="text-[10px] text-slate-400">
-                  Menyuarakan &ldquo;Ronde 1, Mulai!&rdquo;, &ldquo;10 detik lagi!&rdquo;, &ldquo;Istirahat!&rdquo;
-                </p>
+            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-white">Voice Callout (Konteks Bahasa)</p>
+                  <p className="text-[10px] text-slate-400">
+                    {voiceAccent === 'en'
+                      ? 'Menyuarakan "Round 1, Fight!", "10 seconds left!", "Rest!"'
+                      : 'Menyuarakan "Ronde 1, Mulai!", "10 detik lagi!", "Istirahat!"'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVoiceEnabled((v) => !v)}
+                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    voiceEnabled
+                      ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {voiceEnabled ? 'ON' : 'OFF'}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setVoiceEnabled((v) => !v)}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                  voiceEnabled
-                    ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
-                    : 'bg-slate-800 text-slate-400'
-                }`}
-              >
-                {voiceEnabled ? 'ON' : 'OFF'}
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'auto', label: 'Auto (Konteks)' },
+                    { id: 'en', label: 'English' },
+                    { id: 'id', label: 'Indonesia' },
+                  ] as const
+                ).map((ac) => (
+                  <button
+                    key={ac.id}
+                    type="button"
+                    onClick={() => setVoiceAccent(ac.id)}
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      voiceAccent === ac.id
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {ac.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => speakTimerCue('start', voiceAccent, { round })}
+                  className="ml-auto rounded-lg bg-slate-800 px-2 py-1 text-[10px] font-semibold text-amber-300 hover:bg-slate-700"
+                >
+                  Tes Suara
+                </button>
+              </div>
             </div>
           </div>
 

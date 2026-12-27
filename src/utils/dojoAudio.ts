@@ -1,8 +1,27 @@
 let sharedCtx: AudioContext | null = null;
 let masterGainNode: GainNode | null = null;
+let shaperNode: WaveShaperNode | null = null;
 let compressorNode: DynamicsCompressorNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
-let masterVolumePercent = 120; // 0 - 150 (%)
+let masterVolumePercent = 120; // 0 - 200 (%)
+
+export type VoiceAccentMode = 'auto' | 'en' | 'id';
+
+/**
+ * Kurva soft-clip saturation halus (tanh) agar volume boost 150%-200%
+ * terdengar jauh lebih lantang (RMS tinggi) di speaker HP tanpa pecah kasar.
+ */
+function makeSoftClipCurve(amount = 1.65): Float32Array<ArrayBuffer> {
+  const samples = 2048;
+  const buf = new ArrayBuffer(samples * 4);
+  const curve = new Float32Array(buf);
+  const norm = Math.tanh(amount);
+  for (let i = 0; i < samples; i += 1) {
+    const x = (i * 2) / samples - 1;
+    curve[i] = Math.tanh(x * amount) / norm;
+  }
+  return curve;
+}
 
 function ensureAudioGraph(): { ctx: AudioContext; out: AudioNode } | null {
   if (typeof window === 'undefined') return null;
@@ -15,21 +34,26 @@ function ensureAudioGraph(): { ctx: AudioContext; out: AudioNode } | null {
   if (!sharedCtx) {
     sharedCtx = new AudioCtor();
     masterGainNode = sharedCtx.createGain();
+    shaperNode = sharedCtx.createWaveShaper();
     compressorNode = sharedCtx.createDynamicsCompressor();
 
-    // Limiter / Compressor agar speaker HP tetap lantang tanpa clipping pecah
-    compressorNode.threshold.setValueAtTime(-14, sharedCtx.currentTime);
-    compressorNode.knee.setValueAtTime(12, sharedCtx.currentTime);
-    compressorNode.ratio.setValueAtTime(10, sharedCtx.currentTime);
-    compressorNode.attack.setValueAtTime(0.002, sharedCtx.currentTime);
-    compressorNode.release.setValueAtTime(0.14, sharedCtx.currentTime);
+    shaperNode.curve = makeSoftClipCurve(1.65);
+    shaperNode.oversample = '2x';
+
+    // Limiter / Compressor ketat agar boost hingga 200% tetap jernih di speaker HP
+    compressorNode.threshold.setValueAtTime(-12, sharedCtx.currentTime);
+    compressorNode.knee.setValueAtTime(8, sharedCtx.currentTime);
+    compressorNode.ratio.setValueAtTime(14, sharedCtx.currentTime);
+    compressorNode.attack.setValueAtTime(0.0015, sharedCtx.currentTime);
+    compressorNode.release.setValueAtTime(0.12, sharedCtx.currentTime);
 
     masterGainNode.gain.setValueAtTime(
-      Math.max(0, Math.min(1.5, masterVolumePercent / 100)),
+      Math.max(0, Math.min(2.0, masterVolumePercent / 100)),
       sharedCtx.currentTime
     );
 
-    masterGainNode.connect(compressorNode);
+    masterGainNode.connect(shaperNode);
+    shaperNode.connect(compressorNode);
     compressorNode.connect(sharedCtx.destination);
   }
 
@@ -55,7 +79,7 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
 }
 
 export function setAudioMasterVolume(percent: number): void {
-  const clamped = Math.max(0, Math.min(150, Number.isFinite(percent) ? percent : 100));
+  const clamped = Math.max(0, Math.min(200, Number.isFinite(percent) ? percent : 120));
   masterVolumePercent = clamped;
   if (sharedCtx && masterGainNode) {
     masterGainNode.gain.setTargetAtTime(clamped / 100, sharedCtx.currentTime, 0.015);
@@ -147,7 +171,6 @@ export function playBoxingBellStop(): void {
  * Helper: 1 ketukan kayu dojo tajam (Hyoshigi / Clapper).
  */
 function strikeWoodClapper(ctx: AudioContext, out: AudioNode, startTime: number, gainScale = 1): void {
-  // Resonansi kayu dari bandpass noise
   [
     { freq: 1850, q: 7.5, gain: 0.95, decay: 0.075 },
     { freq: 2750, q: 9.0, gain: 0.65, decay: 0.055 },
@@ -171,7 +194,6 @@ function strikeWoodClapper(ctx: AudioContext, out: AudioNode, startTime: number,
     src.stop(startTime + band.decay + 0.02);
   });
 
-  // Tubuh "knock" cepat
   const osc = ctx.createOscillator();
   const og = ctx.createGain();
   osc.type = 'triangle';
@@ -260,7 +282,6 @@ export function playRefereeWhistle(): void {
       osc.stop(start + dur + 0.02);
     });
 
-    // Hembusan udara peluit agar terasa realistis
     const breath = ctx.createBufferSource();
     breath.buffer = getNoiseBuffer(ctx);
     const bp = ctx.createBiquadFilter();
@@ -313,7 +334,6 @@ export function playIntervalDoubleClap(): void {
     src.start(start);
     src.stop(start + 0.09);
 
-    // Tambahan wood crack halus agar tajam di speaker kecil
     strikeWoodClapper(ctx, out, start, 0.55);
   });
 }
@@ -323,26 +343,127 @@ export const playDojoGong = playBoxingBellStart;
 export const playWarningBeep = playClapperWarning;
 export const playGroundLimitBuzzer = playRefereeWhistle;
 
+// =========================================================================
+// CONTEXT-AWARE VOICE ENGINE (AUTO: EN / JA / ID, ENGLISH, ATAU INDONESIA)
+// =========================================================================
+
+const JA_PATTERN =
+  /\b(osoto|ouchi|ogoshi|o goshi|ippon|seoi|uchi mata|de ashi|barai|tani otoshi|tomoe|mae geri|mawashi|ushiro|yoko geri|hiza|hiji|zutsuki|kime|kuzushi|ukemi|oss|kudo)\b/i;
+
+const EN_PATTERN =
+  /\b(jab|cross|hook|uppercut|overhand|slip|roll|parry|block|check|lean back|switch|kick|low|body|high|inside|front|teep|axe|question mark|brazilian|spinning|elbow|knee|clinch|thai|collar|double|single|leg|pipe|ankle|pick|snapdown|go-behind|arm drag|body lock|sprawl|whizzer|overhook|underhook|guard|pass|mount|side control|back|take|armbar|triangle|kimura|americana|guillotine|rnc|rear naked|choke|headlock|headbutt|dirty|boxing|sweep|push off|sit-out|round|fight|rest|seconds|left|finish|time|level change|step-in|catch|belly|control|running)\b/i;
+
+const ID_PATTERN =
+  /\b(ronde|mulai|istirahat|detik|lagi|ganti|posisi|selesai|latihan|balas|masuk|dan|ke|dari|dengan|kerja|bagus)\b/i;
+
+function pickVoice(voices: SpeechSynthesisVoice[], lang: 'en-US' | 'ja-JP' | 'id-ID'): SpeechSynthesisVoice | undefined {
+  const prefix = lang.slice(0, 2).toLowerCase();
+  return (
+    voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ??
+    (lang === 'ja-JP' ? voices.find((v) => v.lang.toLowerCase().startsWith('en')) : undefined)
+  );
+}
+
+function detectSegmentLang(segment: string): 'en-US' | 'ja-JP' | 'id-ID' {
+  if (JA_PATTERN.test(segment)) return 'ja-JP';
+  if (ID_PATTERN.test(segment)) return 'id-ID';
+  if (EN_PATTERN.test(segment)) return 'en-US';
+  return 'en-US';
+}
+
+function normalizeSpokenText(raw: string): string {
+  return raw
+    .replace(/[–—→]/g, ', ')
+    .replace(/\b2x\b/gi, 'two')
+    .replace(/\b3x\b/gi, 'three')
+    .replace(/\bRNC\b/g, 'Rear Naked Choke')
+    .replace(/\bKOB\b/g, 'Knee on Belly')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
- * Voice Callout Timer (Bahasa Indonesia) melalui Web Speech API.
- * Menghormati slider master volume (diam jika 0%).
+ * Mengucapkan kombo/aba-aba latihan sesuai konteks bahasa:
+ * - 'auto': pisahkan per segmen (EN untuk striking/wrestling, JA untuk teknik Jepang, ID untuk aba-aba Indonesia)
+ * - 'en': seluruh frasa dibaca dengan aksen Inggris natural (en-US)
+ * - 'id': seluruh frasa dibaca dengan Bahasa Indonesia (id-ID)
  */
-export function speakCallout(text: string): void {
+export function speakTrainingText(text: string, accent: VoiceAccentMode = 'auto'): void {
   if (masterVolumePercent <= 0) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'id-ID';
-    utter.rate = 1.05;
-    utter.volume = Math.max(0, Math.min(1, masterVolumePercent / 100));
-    const voices = window.speechSynthesis.getVoices();
-    const idVoice = voices.find((v) => v.lang.toLowerCase().startsWith('id'));
-    if (idVoice) utter.voice = idVoice;
-    window.speechSynthesis.speak(utter);
+    const normalized = normalizeSpokenText(text);
+    if (!normalized) return;
+
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const voices = synth.getVoices();
+    const vol = Math.max(0, Math.min(1, masterVolumePercent / 100));
+
+    if (accent === 'en' || accent === 'id') {
+      const lang: 'en-US' | 'id-ID' = accent === 'en' ? 'en-US' : 'id-ID';
+      const utter = new SpeechSynthesisUtterance(normalized);
+      utter.lang = lang;
+      utter.rate = accent === 'en' ? 1.02 : 1.05;
+      utter.volume = vol;
+      const v = pickVoice(voices, lang);
+      if (v) utter.voice = v;
+      synth.speak(utter);
+      return;
+    }
+
+    // Mode 'auto': pecah berdasarkan koma agar kombo campuran (mis. "Jab, Cross, Osoto Gari") terdengar tepat
+    const parts = normalized
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    parts.forEach((part, idx) => {
+      const lang = detectSegmentLang(part);
+      const utter = new SpeechSynthesisUtterance(part);
+      utter.lang = lang;
+      utter.rate = lang === 'ja-JP' ? 0.96 : lang === 'en-US' ? 1.04 : 1.05;
+      utter.volume = vol;
+      const v = pickVoice(voices, lang);
+      if (v) utter.voice = v;
+      // sedikit penekanan di awal kombo
+      if (idx === 0) utter.pitch = 1.02;
+      synth.speak(utter);
+    });
   } catch {
     // Abaikan jika browser membatasi TTS
   }
+}
+
+/**
+ * Aba-aba suara untuk Dojo Round Timer yang menyesuaikan pilihan aksen (Auto / EN / ID).
+ */
+export function speakTimerCue(
+  cue: 'start' | 'warning' | 'rest' | 'done' | 'switch' | 'ground30',
+  accent: VoiceAccentMode = 'auto',
+  payload?: { round?: number; sec?: number }
+): void {
+  const useEn = accent === 'en';
+  const round = payload?.round ?? 1;
+  const sec = payload?.sec ?? 10;
+
+  let phrase = '';
+  if (cue === 'start') phrase = useEn ? `Round ${round}, Fight!` : `Ronde ${round}, Mulai!`;
+  else if (cue === 'warning') phrase = useEn ? `${sec} seconds left!` : `${sec} detik lagi!`;
+  else if (cue === 'rest') phrase = useEn ? 'Rest!' : 'Istirahat!';
+  else if (cue === 'done') phrase = useEn ? 'Time! Great work, Oss!' : 'Latihan selesai, Oss!';
+  else if (cue === 'switch') phrase = useEn ? 'Switch position!' : 'Ganti posisi!';
+  else if (cue === 'ground30') phrase = useEn ? 'Thirty seconds! Stand up!' : '30 detik selesai!';
+
+  speakTrainingText(phrase, accent === 'auto' ? 'id' : accent);
+}
+
+/**
+ * Voice Callout lama (kompatibel) — menggunakan Bahasa Indonesia.
+ */
+export function speakCallout(text: string): void {
+  speakTrainingText(text, 'id');
 }
 
 /**

@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada aplikasi web PWA **Dojo Playbook** dicatat di sini.
 
+## [v2.3.0] — 2026-12-27
+### Ditambahkan & Ditingkatkan
+- **Audio Boost hingga 200% (`src/utils/dojoAudio.ts` & `DojoToolkitModule.tsx`):** Menambahkan stage *soft-clip saturation* (`WaveShaperNode`) sebelum `DynamicsCompressorNode` agar volume boost `0%–200%` terdengar jauh lebih lantang dan jernih di speaker HP tanpa pecah kasar.
+- **Voice Training Context-Aware (`Auto | English | Indonesia`):** Mode **`Auto`** otomatis memisahkan pelafalan per konteks—istilah tinju/kickboxing/grappling memakai suara **English (`en-US`)**, teknik Jepang (*Osoto Gari, Mae Geri, Hiji Uchi*, dll.) memakai **`ja-JP`** (fallback `en-US`), dan aba-aba ronde memakai **`id-ID`**. Tersedia di **Shadowboxing** maupun **Dojo Round Timer**.
+- **Daily Challenge (Saitama Training) (`src/data/dailyChallenge.ts` & `DailyChallengePanel.tsx`):** Sub-tab baru **`Challenge`** di **Dojo Tools** dengan 3 tier (**Pemula 30%**, **Petarung 60%**, **Saitama Mode 100%**: 100 Push-up, 100 Sit-up, 100 Squat, 10 km Lari, 50 Sprawl, 50 Shrimping), pelacak *Streak* harian, kalender konsistensi 7 hari, sistem *Rank Daya Tahan*, perayaan *Boxing Bell*, dan pintasan ke **Timer Tabata**.
+- **Pop-up & Modal Panduan Install PWA (`src/components/layout/PwaInstallModal.tsx`):** Banner pop-up bawah non-intrusif + tombol **`Install App`** yang selalu tersedia di header lengkap dengan panduan visual khusus **iPhone/iPad (Safari)**, **Android (Chrome)**, dan **Desktop (Chrome/Edge)**.
+- **Mode Tanpa Visualisasi (`3D | YouTube | Mati`):** Menambahkan opsi **`Mati`** untuk menonaktifkan 3D WebGL maupun iframe YouTube sekaligus (hemat baterai & kuota) dan melebarkan panel kurikulum/tools ke lebar penuh.
+
 ## [v2.2.1] — 2026-12-27
 ### Ditambahkan
 - **Mode YouTube per Gerakan (`src/data/youtubeMap.ts`):** Toggle **`3D | YouTube`** pada viewport utama agar setiap teknik—mulai dari *Kihon* (13 teknik tunggal dengan *timestamp* tepat ke video Azuma Sensei `IIsr-YumQ_Q`), *Takedown & Bantingan*, *BJJ Flowchart* (Guard, Pass, Submissions termasuk *timestamp* Arm Triangle, RNC, Guillotine, Heel Hook, Kimura, Americana), *Panduan Dasar* (Hand Wrap + alternatif, Belt Superlock, Ukemi, Solo Drills), hingga *Latihan Rumah*—langsung memuat video YouTube yang relevan via `youtube-nocookie.com/embed/{id}?start={seconds}&rel=0`.

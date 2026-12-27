@@ -36,6 +36,11 @@ import {
 } from '../../data/kudoCombos';
 import { TAKEDOWN_TECHNIQUES } from '../../data/takedowns';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
+import {
+  speakTimerCue,
+  speakTrainingText,
+  type VoiceAccentMode,
+} from '../../utils/dojoAudio';
 import { KudoCustomStudio } from './KudoCustomStudio';
 import { TakedownPlaybookSection } from './TakedownPlaybookSection';
 
@@ -59,23 +64,6 @@ function comboToSequence(combo: KudoCombo): ViewportSequence {
   };
 }
 
-function speakIndonesian(text: string) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'id-ID';
-    utter.rate = 1.05;
-    utter.pitch = 1.0;
-    const voices = window.speechSynthesis.getVoices();
-    const idVoice = voices.find((v) => v.lang.toLowerCase().startsWith('id'));
-    if (idVoice) utter.voice = idVoice;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // Abaikan jika browser membatasi TTS
-  }
-}
-
 export function KudoModule({
   activeSequenceId,
   currentStepIndex,
@@ -95,6 +83,10 @@ export function KudoModule({
   const [calloutIntervalSec, setCalloutIntervalSec] = useState(6);
   const [sbLevel, setSbLevel] = useState<'Semua' | DifficultyLevel>('Semua');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceAccent, setVoiceAccent] = useLocalStorage<VoiceAccentMode>(
+    'dojo-voice-accent-v1',
+    'auto'
+  );
   const [sbRunning, setSbRunning] = useState(false);
   const [sbPhase, setSbPhase] = useState<'work' | 'rest' | 'done'>('work');
   const [sbRound, setSbRound] = useState(1);
@@ -164,7 +156,7 @@ export function KudoModule({
     setSbCurrentCombo(pick);
     onLoadSequence(comboToSequence(pick), true);
     if (speakNow && voiceEnabled) {
-      speakIndonesian(pick.name.replace(/[–→]/g, ', '));
+      speakTrainingText(pick.name, voiceAccent);
     }
   };
 
@@ -190,17 +182,17 @@ export function KudoModule({
           if (sbRound >= totalRounds) {
             setSbPhase('done');
             setSbRunning(false);
-            if (voiceEnabled) speakIndonesian('Selesai! Kerja bagus, Oss!');
+            if (voiceEnabled) speakTimerCue('done', voiceAccent);
             return 0;
           }
           setSbPhase('rest');
-          if (voiceEnabled) speakIndonesian(`Istirahat ronde ${sbRound}`);
+          if (voiceEnabled) speakTimerCue('rest', voiceAccent);
           return restDurationSec;
         } else {
           setSbRound((r) => r + 1);
           setSbPhase('work');
           calloutTickRef.current = 0;
-          if (voiceEnabled) speakIndonesian(`Ronde ${sbRound + 1}, mulai!`);
+          if (voiceEnabled) speakTimerCue('start', voiceAccent, { round: sbRound + 1 });
           triggerRandomCombo(false);
           return roundDurationSec;
         }
@@ -265,7 +257,7 @@ export function KudoModule({
     }
     setSbRunning(true);
     if (sbPhase === 'work' && sbTimeLeft === roundDurationSec) {
-      if (voiceEnabled) speakIndonesian(`Ronde ${sbRound}, mulai!`);
+      if (voiceEnabled) speakTimerCue('start', voiceAccent, { round: sbRound });
       triggerRandomCombo(false);
     }
   };
@@ -924,8 +916,38 @@ export function KudoModule({
                 </button>
               ))}
             </div>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="mr-1 text-[11px] text-slate-400">Aksen Suara:</span>
+              {(
+                [
+                  { id: 'auto', label: 'Auto (Konteks)' },
+                  { id: 'en', label: 'English' },
+                  { id: 'id', label: 'Indonesia' },
+                ] as const
+              ).map((ac) => (
+                <button
+                  key={ac.id}
+                  type="button"
+                  onClick={() => setVoiceAccent(ac.id)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                    voiceAccent === ac.id
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {ac.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => speakTrainingText(sbCurrentCombo.name, voiceAccent)}
+                className="ml-auto flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-slate-700"
+              >
+                <Volume2 className="h-3 w-3" /> Tes Suara
+              </button>
+            </div>
             <p className="text-[11px] text-slate-400">
-              Menggunakan Web Speech API bawaan browser untuk memanggil kombo otomatis setiap {calloutIntervalSec} detik sembari karakter 3D memperagakannya.
+              Mode <strong>Auto</strong> otomatis membaca istilah tinju/grappling dalam aksen Inggris, teknik Jepang (Osoto Gari, Mae Geri, dll.) dalam aksen Jepang, dan aba-aba ronde dalam Bahasa Indonesia.
             </p>
           </div>
         </div>

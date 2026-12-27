@@ -12,8 +12,8 @@ import type { ModuleId } from '../../types/dojo';
 interface HeaderProps {
   activeModule: ModuleId;
   onSelectModule: (id: ModuleId) => void;
-  canInstall: boolean;
-  onInstallPwa: () => void;
+  showInstallButton: boolean;
+  onInstallClick: () => void;
 }
 
 export const NAV_ITEMS: {
@@ -70,8 +70,8 @@ export const NAV_ITEMS: {
 export function Header({
   activeModule,
   onSelectModule,
-  canInstall,
-  onInstallPwa,
+  showInstallButton,
+  onInstallClick,
 }: HeaderProps) {
   return (
     <header className="glass-panel sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-800/80 px-4 sm:px-5">
@@ -129,10 +129,10 @@ export function Header({
 
       {/* Right actions */}
       <div className="flex items-center gap-2">
-        {canInstall && (
+        {showInstallButton && (
           <button
             type="button"
-            onClick={onInstallPwa}
+            onClick={onInstallClick}
             className="flex items-center gap-1.5 rounded-lg bg-blue-500/20 px-2.5 py-1.5 text-xs font-semibold text-blue-200 ring-1 ring-blue-500/40 transition hover:bg-blue-500/30"
           >
             <Download className="h-3.5 w-3.5" />

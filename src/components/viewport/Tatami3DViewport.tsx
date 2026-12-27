@@ -20,7 +20,7 @@ import {
   Subtitles,
   X,
 } from 'lucide-react';
-import type { CameraPreset, CharacterPose, ViewportSequence } from '../../types/dojo';
+import type { CameraPreset, CharacterPose, ViewportSequence, VisualMode } from '../../types/dojo';
 import {
   formatTimestamp,
   getYouTubeEmbedUrl,
@@ -147,6 +147,8 @@ export interface SeekRequest {
 
 interface Tatami3DViewportProps {
   sequence: ViewportSequence;
+  visualMode: VisualMode;
+  onChangeVisualMode: (mode: VisualMode) => void;
   currentStepIndex: number;
   seekRequest: SeekRequest;
   isPlaying: boolean;
@@ -173,6 +175,8 @@ const CAMERA_LABELS: { id: CameraPreset; label: string }[] = [
 
 export function Tatami3DViewport({
   sequence,
+  visualMode,
+  onChangeVisualMode,
   currentStepIndex,
   seekRequest,
   isPlaying,
@@ -189,7 +193,8 @@ export function Tatami3DViewport({
 }: Tatami3DViewportProps) {
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('cinematic');
   const [presetVersion, setPresetVersion] = useState(0);
-  const [viewMode, setViewMode] = useState<'3d' | 'youtube'>('3d');
+  const viewMode: '3d' | 'youtube' = visualMode === 'youtube' ? 'youtube' : '3d';
+  const setViewMode = (mode: VisualMode) => onChangeVisualMode(mode);
   const [selectedPillIdx, setSelectedPillIdx] = useState<number | null>(null);
   const [showArrows, setShowArrows] = useState(true);
   const [cinemaMode, setCinemaMode] = useState(false);
@@ -384,6 +389,15 @@ export function Tatami3DViewport({
               <PlayCircle className="h-3 w-3" />
               <span>YouTube</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('off')}
+              title="Matikan visualisasi 3D & YouTube (Mode Fokus)"
+              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-slate-300 transition hover:text-white"
+            >
+              <EyeOff className="h-3 w-3" />
+              <span>Mati</span>
+            </button>
           </div>
         </div>
       )}
@@ -539,7 +553,7 @@ export function Tatami3DViewport({
         {/* Sudut Kanan Atas: Toggle 3D | YouTube + Kontrol Minimalis */}
         <div className="absolute top-2.5 right-2.5 flex max-w-[70%] flex-col items-end gap-1 sm:top-3 sm:right-3 sm:max-w-none">
           <div className="flex flex-wrap items-center justify-end gap-1">
-            {/* Switch 3D vs YouTube (Selalu tampil di semua mode) */}
+            {/* Switch 3D vs YouTube vs Mati (Selalu tampil di semua mode) */}
             <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-black/75 p-0.5 backdrop-blur-md">
               <button
                 type="button"
@@ -559,6 +573,18 @@ export function Tatami3DViewport({
               >
                 <PlayCircle className="h-3 w-3" />
                 <span>YouTube</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onPauseForScrub();
+                  setViewMode('off');
+                }}
+                title="Matikan visualisasi 3D & YouTube (Mode Fokus)"
+                className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:text-white"
+              >
+                <EyeOff className="h-3 w-3" />
+                <span>Mati</span>
               </button>
             </div>
 

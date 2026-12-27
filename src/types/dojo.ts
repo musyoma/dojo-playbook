@@ -21,6 +21,8 @@ export type HandPose =
 
 export type ViewportMode = 'tatami' | 'handwrap' | 'belt';
 
+export type VisualMode = '3d' | 'youtube' | 'off';
+
 export type DifficultyLevel = 'Pemula' | 'Menengah' | 'Lanjutan';
 
 export type Vec3 = [number, number, number];
