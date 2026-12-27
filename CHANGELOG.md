@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada aplikasi web PWA **Dojo Playbook** dicatat di sini.
 
+## [v2.3.1] — 2026-12-27
+### Diperbaiki & Ditingkatkan
+- **Perbaikan Install PWA Android WebAPK & iOS Safari:** Menambahkan ikon raster PNG asli (`pwa-192x192.png` `any`, `pwa-512x512.png` `any`, `pwa-maskable-512x512.png` `maskable`, dan `apple-touch-icon.png` `180×180`), `id: './'` pada manifest (`vite.config.ts`), serta meta tag `mobile-web-app-capable` / `apple-mobile-web-app-*` di `index.html` agar Chrome Android dapat menginstall aplikasi penuh (bukan sekadar shortcut).
+- **Tukar Posisi Navigasi (`Challenge` ↔ `Sejarah`):** **Daily Challenge (Saitama Training)** dipindahkan ke **navbar utama & bottom bar mobile** untuk akses cepat harian, sementara modul **Sejarah & Lineage** dipindahkan rapi menjadi sub-tab di dalam **Dojo Tools**.
+- **Visualisasi 3D & Video YouTube untuk Daily Challenge:** Seluruh 6 misi (*Push-Up, Sit-Up/Core, Squat, Lari/Jogging, Sprawl Drill, Shrimping*) kini memiliki **animasi 3D solo** (`src/data/poses.ts`) dan **mapping referensi video YouTube** (`src/data/youtubeMap.ts`) sehingga pengguna bisa memeriksa form gerakan langsung di mode `3D` maupun `YouTube`.
+
 ## [v2.3.0] — 2026-12-27
 ### Ditambahkan & Ditingkatkan
 - **Audio Boost hingga 200% (`src/utils/dojoAudio.ts` & `DojoToolkitModule.tsx`):** Menambahkan stage *soft-clip saturation* (`WaveShaperNode`) sebelum `DynamicsCompressorNode` agar volume boost `0%–200%` terdengar jauh lebih lantang dan jernih di speaker HP tanpa pecah kasar.

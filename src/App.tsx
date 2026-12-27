@@ -6,7 +6,7 @@ import { KIHON_TECHNIQUES, kihonToSequence } from './data/kihon';
 import { BJJ_NODES } from './data/bjjFlowchart';
 import { SIMULATION_SCENARIOS } from './data/scenarios';
 import { BASIC_GUIDES } from './data/basics';
-import { HISTORY_EVENTS } from './data/history';
+import { CHALLENGE_QUESTS, challengeQuestToSequence } from './data/dailyChallenge';
 import { Header } from './components/layout/Header';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { PwaInstallModal } from './components/layout/PwaInstallModal';
@@ -15,7 +15,7 @@ import { KudoModule } from './components/modules/KudoModule';
 import { BjjFlowchartModule } from './components/modules/BjjFlowchartModule';
 import { SimulationModule } from './components/modules/SimulationModule';
 import { BasicsModule } from './components/modules/BasicsModule';
-import { HistoryModule } from './components/modules/HistoryModule';
+import { DailyChallengePanel } from './components/modules/DailyChallengePanel';
 import { DojoToolkitModule } from './components/modules/DojoToolkitModule';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -35,6 +35,7 @@ export function App() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [playbackSpeed, setPlaybackSpeed] = useState<0.5 | 1 | 1.5>(1);
   const [visualMode, setVisualMode] = useLocalStorage<VisualMode>('dojo-visual-mode-v1', '3d');
+  const [tabataTrigger, setTabataTrigger] = useState(0);
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [installModalOpen, setInstallModalOpen] = useState(false);
@@ -140,24 +141,8 @@ export function App() {
         },
         false
       );
-    } else if (id === 'history') {
-      const ev = HISTORY_EVENTS[0];
-      loadSequence(
-        {
-          id: `hist-${ev.id}`,
-          title: `${ev.year} — ${ev.title}`,
-          discipline: ev.discipline,
-          viewportMode: 'tatami',
-          steps: [
-            {
-              title: ev.title,
-              instruction: ev.significance,
-              poseKey: ev.poseKey,
-            },
-          ],
-        },
-        false
-      );
+    } else if (id === 'challenge') {
+      loadSequence(challengeQuestToSequence(CHALLENGE_QUESTS[0]), true);
     }
   };
 
@@ -319,14 +304,24 @@ export function App() {
               />
             )}
 
-            {activeModule === 'history' && (
-              <HistoryModule
+            {activeModule === 'challenge' && (
+              <DailyChallengePanel
                 activeSequenceId={activeSequence.id}
                 onLoadSequence={loadSequence}
+                onOpenTabata={() => {
+                  setTabataTrigger((t) => t + 1);
+                  setActiveModule('tools');
+                }}
               />
             )}
 
-            {activeModule === 'tools' && <DojoToolkitModule />}
+            {activeModule === 'tools' && (
+              <DojoToolkitModule
+                activeSequenceId={activeSequence.id}
+                onLoadSequence={loadSequence}
+                tabataTrigger={tabataTrigger}
+              />
+            )}
           </div>
         </section>
       </main>

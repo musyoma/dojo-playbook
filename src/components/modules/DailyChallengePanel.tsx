@@ -2,12 +2,15 @@ import { useMemo } from 'react';
 import {
   Check,
   Flame,
+  Play,
   RotateCcw,
   Timer,
   Trophy,
 } from 'lucide-react';
+import type { ViewportSequence } from '../../types/dojo';
 import {
   CHALLENGE_QUESTS,
+  challengeQuestToSequence,
   computeRank,
   computeStreak,
   emptyCounts,
@@ -24,6 +27,8 @@ import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { playBoxingBellStart } from '../../utils/dojoAudio';
 
 interface DailyChallengePanelProps {
+  activeSequenceId: string;
+  onLoadSequence: (seq: ViewportSequence, autoPlay?: boolean) => void;
   onOpenTabata: () => void;
 }
 
@@ -34,7 +39,11 @@ const INITIAL_STATE: DailyChallengeState = {
 
 const SHORT_DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
-export function DailyChallengePanel({ onOpenTabata }: DailyChallengePanelProps) {
+export function DailyChallengePanel({
+  activeSequenceId,
+  onLoadSequence,
+  onOpenTabata,
+}: DailyChallengePanelProps) {
   const [state, setState] = useLocalStorage<DailyChallengeState>(
     'dojo-daily-challenge-v1',
     INITIAL_STATE
@@ -130,7 +139,21 @@ export function DailyChallengePanel({ onOpenTabata }: DailyChallengePanelProps) 
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="font-display text-lg font-bold text-white sm:text-xl">
+            Daily Challenge — Saitama Training
+          </h1>
+          <p className="text-xs text-slate-400">
+            Klik kartu misi untuk melihat visualisasi 3D &amp; referensi YouTube tiap gerakan
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full border border-orange-500/30 bg-orange-500/15 px-2.5 py-1 text-[10px] font-bold tracking-wider text-orange-300 uppercase">
+          3D + YT
+        </span>
+      </div>
+
       {/* Header Stats: Streak, Total Hari, Rank */}
       <div className="grid grid-cols-3 gap-1.5">
         <div className="glass-card rounded-xl p-2.5 text-center">
@@ -250,26 +273,46 @@ export function DailyChallengePanel({ onOpenTabata }: DailyChallengePanelProps) 
           const val = todayRecord.counts[q.id] ?? 0;
           const pct = Math.min(100, Math.round((val / target) * 100));
           const done = val >= target;
+          const isVisualActive = activeSequenceId === `challenge-${q.id}`;
 
           return (
             <div
               key={q.id}
               className={`glass-card space-y-2 rounded-2xl p-3 transition ${
-                done ? 'border-emerald-500/50 bg-emerald-950/20' : ''
+                isVisualActive
+                  ? 'border-orange-500/60 bg-slate-900/90 ring-1 ring-orange-500/30'
+                  : done
+                    ? 'border-emerald-500/50 bg-emerald-950/20'
+                    : ''
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => onLoadSequence(challengeQuestToSequence(q), true)}
+                className="flex w-full items-start justify-between gap-2 text-left"
+              >
                 <div className="min-w-0">
-                  <p className={`text-xs font-bold sm:text-sm ${done ? 'text-emerald-300' : 'text-white'}`}>
-                    {q.label}
-                  </p>
-                  <p className="text-[10px] text-slate-400">{q.tip}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className={`text-xs font-bold sm:text-sm ${done ? 'text-emerald-300' : 'text-white'}`}>
+                      {q.label}
+                    </p>
+                    <span
+                      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold transition ${
+                        isVisualActive
+                          ? 'bg-orange-500 text-slate-950'
+                          : 'bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      <Play className="h-2.5 w-2.5" /> {isVisualActive ? 'Aktif' : '3D / YT'}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[10px] text-slate-400">{q.tip}</p>
                 </div>
                 <span className="shrink-0 font-mono text-xs font-bold text-slate-200">
                   <span className={done ? 'text-emerald-300' : q.accent}>{val}</span> / {target}{' '}
                   <span className="text-[10px] text-slate-400">{q.unit}</span>
                 </span>
-              </div>
+              </button>
 
               <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
                 <div

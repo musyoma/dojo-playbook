@@ -1,4 +1,4 @@
-export type ModuleId = 'kudo' | 'bjj' | 'simulation' | 'basics' | 'history' | 'tools';
+export type ModuleId = 'kudo' | 'bjj' | 'simulation' | 'basics' | 'challenge' | 'tools';
 
 export type Discipline = 'kudo' | 'gi' | 'nogi' | 'basics';
 

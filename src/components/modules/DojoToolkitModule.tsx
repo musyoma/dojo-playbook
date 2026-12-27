@@ -3,8 +3,8 @@ import {
   Bell,
   BookA,
   Clapperboard,
-  Flame,
   Hand,
+  History,
   NotebookPen,
   Pause,
   Play,
@@ -19,7 +19,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { MatLogEntry } from '../../types/dojo';
+import type { MatLogEntry, ViewportSequence } from '../../types/dojo';
 import { GLOSSARY_TERMS } from '../../data/glossary';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import {
@@ -34,9 +34,15 @@ import {
   speakTimerCue,
   type VoiceAccentMode,
 } from '../../utils/dojoAudio';
-import { DailyChallengePanel } from './DailyChallengePanel';
+import { HistoryModule } from './HistoryModule';
 
-type ToolkitSubTab = 'timer' | 'challenge' | 'logbook' | 'scoreboard' | 'glossary';
+type ToolkitSubTab = 'timer' | 'logbook' | 'scoreboard' | 'glossary' | 'history';
+
+interface DojoToolkitModuleProps {
+  activeSequenceId: string;
+  onLoadSequence: (seq: ViewportSequence, autoPlay?: boolean) => void;
+  tabataTrigger?: number;
+}
 type TimerPreset = 'kudo' | 'bjj' | 'tabata' | 'drill' | 'custom';
 
 interface WakeLockSentinelLike {
@@ -50,7 +56,11 @@ interface NavigatorWithWakeLock {
   };
 }
 
-export function DojoToolkitModule() {
+export function DojoToolkitModule({
+  activeSequenceId,
+  onLoadSequence,
+  tabataTrigger = 0,
+}: DojoToolkitModuleProps) {
   const [subTab, setSubTab] = useState<ToolkitSubTab>('timer');
 
   // ======================== 1. DOJO ROUND TIMER ========================
@@ -171,6 +181,14 @@ export function DojoToolkitModule() {
       setDrillIntervalSec(30);
     }
   };
+
+  useEffect(() => {
+    if (tabataTrigger > 0) {
+      setSubTab('timer');
+      applyPreset('tabata');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabataTrigger]);
 
   useEffect(() => {
     if (!running || phase === 'done') return;
@@ -340,10 +358,10 @@ export function DojoToolkitModule() {
           {(
             [
               { id: 'timer', label: 'Round Timer', icon: Timer },
-              { id: 'challenge', label: 'Challenge', icon: Flame },
               { id: 'logbook', label: 'Logbook', icon: NotebookPen },
               { id: 'scoreboard', label: 'Skor & Aturan', icon: Trophy },
               { id: 'glossary', label: `Kamus (${GLOSSARY_TERMS.length})`, icon: BookA },
+              { id: 'history', label: 'Sejarah', icon: History },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -355,8 +373,8 @@ export function DojoToolkitModule() {
                 onClick={() => setSubTab(t.id)}
                 className={`flex min-w-[84px] flex-1 items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition ${
                   active
-                    ? t.id === 'challenge'
-                      ? 'bg-red-500/20 text-red-200 ring-1 ring-red-500/40'
+                    ? t.id === 'history'
+                      ? 'bg-slate-700/80 text-white ring-1 ring-slate-500/60'
                       : 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/40'
                     : 'text-slate-400 hover:text-white'
                 }`}
@@ -369,13 +387,11 @@ export function DojoToolkitModule() {
         </div>
       </div>
 
-      {/* ================== DAILY CHALLENGE (SAITAMA) ================== */}
-      {subTab === 'challenge' && (
-        <DailyChallengePanel
-          onOpenTabata={() => {
-            applyPreset('tabata');
-            setSubTab('timer');
-          }}
+      {/* ================== SEJARAH & LINEAGE ================== */}
+      {subTab === 'history' && (
+        <HistoryModule
+          activeSequenceId={activeSequenceId}
+          onLoadSequence={onLoadSequence}
         />
       )}
 

@@ -283,6 +283,18 @@ const POSE_TO_YT_KEY: Record<string, string> = {
   drillTechStandUp: 'bjj-solo-workout',
   drillGranbyPrep: 'granby-roll',
   drillGranbyRoll: 'granby-roll',
+
+  // Daily Challenge (Saitama Conditioning)
+  challengePushupUp: 'mma-bodyweight-circuit',
+  challengePushupDown: 'mma-bodyweight-circuit',
+  challengeSitupDown: 'mma-bodyweight-circuit',
+  challengeSitupUp: 'mma-bodyweight-circuit',
+  challengeSquatStand: 'mma-bodyweight-circuit',
+  challengeSquatDown: 'mma-bodyweight-circuit',
+  challengeRunStrideA: 'mma-bodyweight-circuit',
+  challengeRunStrideB: 'mma-bodyweight-circuit',
+  challengeSprawlStand: 'sprawl',
+  challengeSprawlDown: 'sprawl',
 };
 
 const SEQUENCE_PRIMARY_YT_KEY: Record<string, string> = {
@@ -425,6 +437,34 @@ export function resolveSequenceYouTube(
     ];
     const active = currentStepIndex >= 1 ? pills[1] : pills[0];
     return { active, pills };
+  }
+
+  // Khusus Daily Challenge Saitama (6 misi dengan video spesifik + alternatif)
+  if (sequence.id === 'challenge-sprawl') {
+    const pills: YouTubePill[] = [
+      { id: 'ch-sprawl-main', label: 'Sprawl Defense', videoId: 'Ys5Uv3UDOjc', start: 0 },
+      { id: 'ch-sprawl-alt', label: 'MMA Bodyweight Circuit', videoId: 'nCrKF8jUIes', start: 0 },
+    ];
+    return { active: pills[0], pills };
+  }
+  if (sequence.id === 'challenge-shrimp') {
+    const pills: YouTubePill[] = [
+      { id: 'ch-shrimp-main', label: 'Shrimping (Hip Escape)', videoId: 'H0Qc89d4LKU', start: 0 },
+      { id: 'ch-shrimp-alt', label: 'BJJ Solo Workout', videoId: 'NSEvrU18eww', start: 0 },
+    ];
+    return { active: pills[0], pills };
+  }
+  if (
+    sequence.id === 'challenge-pushup' ||
+    sequence.id === 'challenge-situp' ||
+    sequence.id === 'challenge-squat' ||
+    sequence.id === 'challenge-run'
+  ) {
+    const pills: YouTubePill[] = [
+      { id: 'ch-mma-main', label: 'MMA Bodyweight Circuit', videoId: 'nCrKF8jUIes', start: 0 },
+      { id: 'ch-bjj-alt', label: 'BJJ Solo Workout', videoId: 'NSEvrU18eww', start: 0 },
+    ];
+    return { active: pills[0], pills };
   }
 
   // Khusus Hand Wrap (utama + alternatif)

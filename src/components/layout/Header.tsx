@@ -3,8 +3,8 @@ import {
   Download,
   Flame,
   GitBranch,
-  History,
   Swords,
+  Trophy,
   Wrench,
 } from 'lucide-react';
 import type { ModuleId } from '../../types/dojo';
@@ -52,11 +52,11 @@ export const NAV_ITEMS: {
     accent: 'text-cyan-400',
   },
   {
-    id: 'history',
-    label: 'Sejarah',
-    shortLabel: 'Sejarah',
-    icon: History,
-    accent: 'text-slate-200',
+    id: 'challenge',
+    label: 'Challenge',
+    shortLabel: 'Challenge',
+    icon: Trophy,
+    accent: 'text-orange-400',
   },
   {
     id: 'tools',
