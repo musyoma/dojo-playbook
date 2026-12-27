@@ -1,0 +1,41 @@
+import type { GlossaryTerm } from '../types/dojo';
+
+export const GLOSSARY_TERMS: GlossaryTerm[] = [
+  // ======================== ISTILAH JEPANG (KUDO / JUDO / KARATE) ========================
+  { id: 'gl-kudo', term: 'Kudo', reading: '空道', origin: 'jp', category: 'Umum', meaning: 'Seni bela diri hibrida Daido Juku yang memadukan Karate, Judo, dan helm SuperSafe.', speechLang: 'ja-JP' },
+  { id: 'gl-kuzushi', term: 'Kuzushi', reading: '崩し', origin: 'jp', category: 'Takedown', meaning: 'Upaya mematahkan keseimbangan lawan sebelum melakukan bantingan atau sweep.', speechLang: 'ja-JP' },
+  { id: 'gl-zutsuki', term: 'Zutsuki', reading: '頭突き', origin: 'jp', category: 'Striking', meaning: 'Serangan tandukan kepala; legal di Kudo berkat perlindungan helm SuperSafe.', speechLang: 'ja-JP' },
+  { id: 'gl-ukemi', term: 'Ukemi', reading: '受身', origin: 'jp', category: 'Dasar', meaning: 'Teknik jatuhan aman (depan, belakang, samping) untuk mencegah cedera saat dibanting.', speechLang: 'ja-JP' },
+  { id: 'gl-kime', term: 'Kime', reading: '決め', origin: 'jp', category: 'Aturan', meaning: 'Simulasi pukulan kontrol tajam di posisi dominan lantai Kudo untuk mencetak poin.', speechLang: 'ja-JP' },
+  { id: 'gl-mae-geri', term: 'Mae Geri', reading: '前蹴り', origin: 'jp', category: 'Tendangan', meaning: 'Tendangan dorong lurus ke depan menggunakan bola kaki (chusoku).', speechLang: 'ja-JP' },
+  { id: 'gl-mawashi', term: 'Mawashi Geri', reading: '回し蹴り', origin: 'jp', category: 'Tendangan', meaning: 'Tendangan memutar dengan tulang kering ke paha (gedan), badan (chudan), atau kepala (jodan).', speechLang: 'ja-JP' },
+  { id: 'gl-yoko-geri', term: 'Yoko Geri', reading: '横蹴り', origin: 'jp', category: 'Tendangan', meaning: 'Tendangan dorong menyamping menggunakan tumit atau sisi luar telapak kaki (sokuto).', speechLang: 'ja-JP' },
+  { id: 'gl-ushiro-geri', term: 'Ushiro Geri', reading: '後ろ蹴り', origin: 'jp', category: 'Tendangan', meaning: 'Tendangan belakang berputar menembakkan tumit lurus ke arah ulu hati.', speechLang: 'ja-JP' },
+  { id: 'gl-hiza-geri', term: 'Hiza Geri', reading: '膝蹴り', origin: 'jp', category: 'Clinch', meaning: 'Serangan lutut tajam dengan dorongan pinggul ke depan dan jari kaki menunjuk ke bawah.', speechLang: 'ja-JP' },
+  { id: 'gl-hiji-uchi', term: 'Hiji Uchi', reading: '肘打ち', origin: 'jp', category: 'Striking', meaning: 'Serangan siku jarak dekat sejajar lantai atau naik memotong celah guard.', speechLang: 'ja-JP' },
+  { id: 'gl-osoto', term: 'Osoto Gari', reading: '大外刈', origin: 'jp', category: 'Bantingan', meaning: 'Bantingan sabit luar besar dengan menyapu kaki belakang lawan.', speechLang: 'ja-JP' },
+  { id: 'gl-ogoshi', term: 'O Goshi', reading: '大腰', origin: 'jp', category: 'Bantingan', meaning: 'Bantingan pinggul penuh dengan mengangkat lawan melewati punggung bawah.', speechLang: 'ja-JP' },
+  { id: 'gl-seoi', term: 'Ippon Seoi Nage', reading: '一本背負投', origin: 'jp', category: 'Bantingan', meaning: 'Bantingan bahu satu lengan yang eksplosif dari jarak clinch.', speechLang: 'ja-JP' },
+  { id: 'gl-uchi-mata', term: 'Uchi Mata', reading: '内股', origin: 'jp', category: 'Bantingan', meaning: 'Bantingan menyabit bagian dalam paha lawan sambil memutar bahunya turun.', speechLang: 'ja-JP' },
+  { id: 'gl-de-ashi', term: 'De Ashi Barai', reading: '出足払', origin: 'jp', category: 'Bantingan', meaning: 'Sapuan kaki maju tepat saat berat badan lawan baru berpindah.', speechLang: 'ja-JP' },
+  { id: 'gl-tori-uke', term: 'Tori & Uke', reading: '取り・受け', origin: 'jp', category: 'Dasar', meaning: 'Tori adalah pihak yang mengeksekusi teknik; Uke adalah rekan yang menerima teknik.', speechLang: 'ja-JP' },
+  { id: 'gl-kihon', term: 'Kihon', reading: '基本', origin: 'jp', category: 'Dasar', meaning: 'Latihan teknik dasar tunggal untuk membangun postur, pivot, dan biomekanika benar.', speechLang: 'ja-JP' },
+  { id: 'gl-koka', term: 'Koka / Yuko / Wazari / Ippon', reading: '効果・有効・技あり・一本', origin: 'jp', category: 'Aturan', meaning: 'Hierarki poin pertandingan Kudo: Koka (1), Yuko (2), Wazari (4), Ippon (kemenangan mutlak).', speechLang: 'ja-JP' },
+  { id: 'gl-juji', term: 'Juji Gatame', reading: '十字固', origin: 'jp', category: 'Submission', meaning: 'Nama Jepang untuk kuncian siku Armbar.', speechLang: 'ja-JP' },
+  { id: 'gl-kimura', term: 'Kimura (Gyaku Ude Garami)', reading: '木村 / 逆腕絡', origin: 'jp', category: 'Submission', meaning: 'Kuncian bahu figure-four yang dinamai dari legenda Judo Masahiko Kimura.', speechLang: 'ja-JP' },
+  { id: 'gl-ashi-garami', term: 'Ashi Garami', reading: '足絡', origin: 'jp', category: 'Submission', meaning: 'Posisi jepitan tungkai dasar untuk Straight Ankle Lock dan sistem Leg Lock No-Gi.', speechLang: 'ja-JP' },
+  { id: 'gl-newaza', term: 'Ne-waza', reading: '寝技', origin: 'jp', category: 'Dasar', meaning: 'Teknik pertarungan lantai (grappling, pin, dan submission).', speechLang: 'ja-JP' },
+
+  // ======================== ISTILAH PORTUGIS / BJJ & LUTA LIVRE ========================
+  { id: 'gl-mata-leao', term: 'Mata Leão', reading: 'ma-ta le-au', origin: 'pt', category: 'Submission', meaning: 'Nama Portugis untuk Rear Naked Choke (harfiah: "pembunuh singa").', speechLang: 'pt-BR' },
+  { id: 'gl-omoplata', term: 'Omoplata', reading: 'o-mo-pla-ta', origin: 'pt', category: 'Submission', meaning: 'Kuncian bahu menggunakan lingkaraan kaki dari posisi Guard.', speechLang: 'pt-BR' },
+  { id: 'gl-dlr', term: 'De La Riva', reading: 'de la ri-va', origin: 'pt', category: 'Guard', meaning: 'Open guard modern dengan satu kaki melilit luar lutut lawan, diciptakan Ricardo De La Riva.', speechLang: 'pt-BR' },
+  { id: 'gl-berimbolo', term: 'Berimbolo', reading: 'be-rim-bo-lo', origin: 'pt', category: 'Sweep', meaning: 'Gerakan guling inversi dari De La Riva untuk berputar langsung ke Back Control.', speechLang: 'pt-BR' },
+  { id: 'gl-americana', term: 'Americana', reading: 'a-me-ri-ka-na', origin: 'pt', category: 'Submission', meaning: 'Kuncian rotasi luar bahu (keylock) dari Mount atau Side Control.', speechLang: 'pt-BR' },
+  { id: 'gl-armbar', term: 'Chave de Braço (Armbar)', reading: 'sya-vi di bra-su', origin: 'pt', category: 'Submission', meaning: 'Kuncian hiperekstensi sendi siku dengan tumpuan pinggul dan jepitan lutut.', speechLang: 'pt-BR' },
+  { id: 'gl-triangulo', term: 'Triângulo', reading: 'tri-an-gu-lu', origin: 'pt', category: 'Submission', meaning: 'Cekikan leher segitiga menjebak kepala dan satu lengan lawan di antara kaki.', speechLang: 'pt-BR' },
+  { id: 'gl-passagem', term: 'Passagem de Guarda', reading: 'pa-sa-jeng di gwar-da', origin: 'pt', category: 'Pass', meaning: 'Upaya melewati rintangan kaki guard lawan untuk mencapai kontrol atas (3 poin).', speechLang: 'pt-BR' },
+  { id: 'gl-raspagem', term: 'Raspagem (Sweep)', reading: 'has-pa-jeng', origin: 'pt', category: 'Sweep', meaning: 'Membalik posisi dari bawah Guard menjadi posisi atas dominan (2 poin).', speechLang: 'pt-BR' },
+  { id: 'gl-montada', term: 'Montada (Mount)', reading: 'mon-ta-da', origin: 'pt', category: 'Kontrol', meaning: 'Posisi dominan duduk di atas dada lawan (4 poin IBJJF).', speechLang: 'pt-BR' },
+  { id: 'gl-pegada', term: 'Pegada (Grip)', reading: 'pe-ga-da', origin: 'pt', category: 'Dasar', meaning: 'Cengkeraman tangan pada kerah, lengan Gi, atau pergelangan/tengkuk No-Gi.', speechLang: 'pt-BR' },
+];
