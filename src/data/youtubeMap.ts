@@ -74,11 +74,15 @@ export const YOUTUBE_VIDEO_MAP: Record<string, YouTubeVideoRef> = {
     altLabel: 'Osoto Gari (Judo Dasar)',
   },
   'osoto-gari-judo': { key: 'osoto-gari-judo', label: 'Osoto Gari (Judo)', videoId: 'KeIPk8O58zs', start: 0 },
+  'ouchi-gari': { key: 'ouchi-gari', label: 'Ouchi Gari', videoId: 'j-CZwLBdqjk', start: 0 },
   'o-goshi': { key: 'o-goshi', label: 'O Goshi', videoId: 'Qepm722ighQ', start: 0 },
   'ippon-seoi-nage': { key: 'ippon-seoi-nage', label: 'Ippon Seoi Nage', videoId: 'Rrpi5Kxu3QU', start: 0 },
+  'uchi-mata': { key: 'uchi-mata', label: 'Uchi Mata', videoId: 'XBYFsesDNm4', start: 0 },
+  'tomoe-nage': { key: 'tomoe-nage', label: 'Tomoe Nage', videoId: 'PGgkfKIbZYY', start: 0 },
   'de-ashi-barai': { key: 'de-ashi-barai', label: 'De Ashi Barai', videoId: '8vd2k7og51c', start: 0 },
   'judo-throws-overview': { key: 'judo-throws-overview', label: 'Judo Throws Overview', videoId: '8vd2k7og51c', start: 0 },
   'double-leg': { key: 'double-leg', label: 'Double Leg Takedown', videoId: 'qDD40BckF20', start: 0 },
+  'single-leg': { key: 'single-leg', label: 'Single Leg Takedown', videoId: 'aYm_o3HaaA0', start: 0 },
   sprawl: { key: 'sprawl', label: 'Sprawl Defense', videoId: 'Ys5Uv3UDOjc', start: 0 },
   'double-leg-defense': { key: 'double-leg-defense', label: 'Double Leg Defense', videoId: 'Ys5Uv3UDOjc', start: 0 },
 
@@ -100,6 +104,7 @@ export const YOUTUBE_VIDEO_MAP: Record<string, YouTubeVideoRef> = {
   'heel-hook': { key: 'heel-hook', label: 'Heel Hook', videoId: '3QeNPc3Z7Wg', start: 130 },
   kimura: { key: 'kimura', label: 'Kimura', videoId: '3QeNPc3Z7Wg', start: 147 },
   americana: { key: 'americana', label: 'Americana', videoId: '3QeNPc3Z7Wg', start: 164 },
+  'loop-choke': { key: 'loop-choke', label: 'Loop Choke (Gi)', videoId: 'SNASDxyjcAA', start: 0 },
   'straight-ankle-lock': { key: 'straight-ankle-lock', label: 'Straight Ankle Lock', videoId: '1UShYzZtG_8', start: 0 },
 
   // D. Panduan Dasar (Basics, Ukemi & Solo Drills)
@@ -119,8 +124,41 @@ export const YOUTUBE_VIDEO_MAP: Record<string, YouTubeVideoRef> = {
   bridging: { key: 'bridging', label: 'Bridging / Upa', videoId: '6ApWG4ZZ7Ic', start: 0 },
   upa: { key: 'upa', label: 'Upa (Bridge & Roll)', videoId: '6ApWG4ZZ7Ic', start: 0 },
   'granby-roll': { key: 'granby-roll', label: 'Granby Roll', videoId: '8iOzCZqhHYc', start: 0 },
+  'technical-standup': { key: 'technical-standup', label: 'Technical Stand-Up', videoId: 'YAFqZsIV9ns', start: 0 },
 
-  // E. Latihan Rumah (Stamina & Strength)
+  // E. Latihan Rumah & Gerakan Spesifik Daily Challenge (Saitama)
+  'push-up': {
+    key: 'push-up',
+    label: 'Push-Up (Form Sempurna)',
+    videoId: 'IODxDxX7oi4',
+    start: 0,
+    altVideoId: 'WDIpL0pjun0',
+    altLabel: 'Push-Up (NASM)',
+  },
+  'sit-up': {
+    key: 'sit-up',
+    label: 'Sit-Up (Form Core)',
+    videoId: 'jDwoBqPH0jk',
+    start: 0,
+    altVideoId: '1fbU_MkV7NE',
+    altLabel: 'Sit-Up (Alternatif)',
+  },
+  squat: {
+    key: 'squat',
+    label: 'Squat (Pemula & Form)',
+    videoId: 'aclHkVaku9U',
+    start: 0,
+    altVideoId: 'YaXPRqUwItQ',
+    altLabel: 'Squat (Alternatif)',
+  },
+  running: {
+    key: 'running',
+    label: 'Teknik Lari yang Benar',
+    videoId: '_kGESn8ArrU',
+    start: 0,
+    altVideoId: 'brFHyOtTwH4',
+    altLabel: 'Tips Form Lari',
+  },
   'bjj-solo-workout': { key: 'bjj-solo-workout', label: 'BJJ Solo Workout', videoId: 'NSEvrU18eww', start: 0 },
   'mma-bodyweight-circuit': { key: 'mma-bodyweight-circuit', label: 'MMA Bodyweight Circuit', videoId: 'nCrKF8jUIes', start: 0 },
 };
@@ -211,17 +249,17 @@ const POSE_TO_YT_KEY: Record<string, string> = {
   tdKuzushiSprawlReact: 'sprawl',
   tdKuzushiWhizzerPry: 'sprawl',
   osotoGari: 'osoto-gari',
-  ouchiGari: 'judo-throws-overview',
+  ouchiGari: 'ouchi-gari',
   oGoshi: 'o-goshi',
   ipponSeoi: 'ippon-seoi-nage',
-  uchiMata: 'judo-throws-overview',
+  uchiMata: 'uchi-mata',
   deAshiBarai: 'de-ashi-barai',
   taniOtoshi: 'judo-throws-overview',
-  tomoeNage: 'judo-throws-overview',
+  tomoeNage: 'tomoe-nage',
   collarDrag: 'judo-throws-overview',
   levelChange: 'double-leg',
   doubleLeg: 'double-leg',
-  singleLeg: 'double-leg',
+  singleLeg: 'single-leg',
   anklePick: 'double-leg',
   snapdown: 'double-leg',
   armDrag: 'double-leg',
@@ -253,9 +291,9 @@ const POSE_TO_YT_KEY: Record<string, string> = {
   tdKakeBackControl: 'rear-naked-choke',
   bjjKneeOnBelly: 'open-guard-passes',
   bjjNorthSouth: 'kimura',
-  bjjLoopChokeGrip: 'closed-guard-bottom',
-  bjjLoopChokeDuck: 'closed-guard-bottom',
-  bjjLoopChokeFinish: 'closed-guard-bottom',
+  bjjLoopChokeGrip: 'loop-choke',
+  bjjLoopChokeDuck: 'loop-choke',
+  bjjLoopChokeFinish: 'loop-choke',
   bjjRNC: 'rear-naked-choke',
   bjjArmbar: 'armbar',
   bjjTriangle: 'triangle-choke',
@@ -279,20 +317,20 @@ const POSE_TO_YT_KEY: Record<string, string> = {
   drillShrimpHipOut: 'shrimping',
   drillUpaPrep: 'bridging',
   drillUpaBridge: 'bridging',
-  drillTechStandBase: 'bjj-solo-workout',
-  drillTechStandUp: 'bjj-solo-workout',
+  drillTechStandBase: 'technical-standup',
+  drillTechStandUp: 'technical-standup',
   drillGranbyPrep: 'granby-roll',
   drillGranbyRoll: 'granby-roll',
 
-  // Daily Challenge (Saitama Conditioning)
-  challengePushupUp: 'mma-bodyweight-circuit',
-  challengePushupDown: 'mma-bodyweight-circuit',
-  challengeSitupDown: 'mma-bodyweight-circuit',
-  challengeSitupUp: 'mma-bodyweight-circuit',
-  challengeSquatStand: 'mma-bodyweight-circuit',
-  challengeSquatDown: 'mma-bodyweight-circuit',
-  challengeRunStrideA: 'mma-bodyweight-circuit',
-  challengeRunStrideB: 'mma-bodyweight-circuit',
+  // Daily Challenge (Saitama Conditioning — 100% spesifik per gerakan)
+  challengePushupUp: 'push-up',
+  challengePushupDown: 'push-up',
+  challengeSitupDown: 'sit-up',
+  challengeSitupUp: 'sit-up',
+  challengeSquatStand: 'squat',
+  challengeSquatDown: 'squat',
+  challengeRunStrideA: 'running',
+  challengeRunStrideB: 'running',
   challengeSprawlStand: 'sprawl',
   challengeSprawlDown: 'sprawl',
 };
@@ -315,21 +353,29 @@ const SEQUENCE_PRIMARY_YT_KEY: Record<string, string> = {
 
   // Takedowns (16)
   'takedown-td-osoto-gari': 'osoto-gari',
-  'takedown-td-ouchi-gari': 'judo-throws-overview',
+  'takedown-td-ouchi-gari': 'ouchi-gari',
   'takedown-td-o-goshi': 'o-goshi',
   'takedown-td-ippon-seoi': 'ippon-seoi-nage',
-  'takedown-td-uchi-mata': 'judo-throws-overview',
+  'takedown-td-uchi-mata': 'uchi-mata',
   'takedown-td-de-ashi-barai': 'de-ashi-barai',
   'takedown-td-tani-otoshi': 'judo-throws-overview',
-  'takedown-td-tomoe-nage': 'judo-throws-overview',
+  'takedown-td-tomoe-nage': 'tomoe-nage',
   'takedown-td-double-leg': 'double-leg',
-  'takedown-td-single-leg': 'double-leg',
+  'takedown-td-single-leg': 'single-leg',
   'takedown-td-ankle-pick': 'double-leg',
   'takedown-td-snapdown-gobehind': 'double-leg',
   'takedown-td-arm-drag-trip': 'judo-throws-overview',
   'takedown-td-body-lock': 'judo-throws-overview',
   'takedown-td-sprawl': 'sprawl',
   'takedown-td-whizzer': 'double-leg-defense',
+
+  // Daily Challenge (6 — 100% spesifik per gerakan)
+  'challenge-pushup': 'push-up',
+  'challenge-situp': 'sit-up',
+  'challenge-squat': 'squat',
+  'challenge-run': 'running',
+  'challenge-sprawl': 'sprawl',
+  'challenge-shrimp': 'shrimping',
 
   // Basics
   'basic-handwrap-180': 'hand-wrap',
@@ -349,6 +395,7 @@ const SEQUENCE_PRIMARY_YT_KEY: Record<string, string> = {
   'bjj-toreando-pass': 'toreando-pass',
   'bjj-over-under-pass': 'open-guard-passes',
   'bjj-body-lock-pass': 'no-gi-passes',
+  'bjj-loop-choke': 'loop-choke',
   'bjj-triangle': 'triangle-choke',
   'bjj-armbar': 'armbar',
   'bjj-rnc': 'rear-naked-choke',
@@ -374,6 +421,16 @@ function inferKeyFromTitle(title: string): string | null {
   if (t.includes('granby')) return 'granby-roll';
   if (t.includes('shrimp') || t.includes('hip escape')) return 'shrimping';
   if (t.includes('upa') || t.includes('bridg')) return 'bridging';
+  if (t.includes('push-up') || t.includes('push up') || t.includes('plank')) return 'push-up';
+  if (t.includes('sit-up') || t.includes('sit up') || t.includes('crunch')) return 'sit-up';
+  if (t.includes('squat')) return 'squat';
+  if (t.includes('lari') || t.includes('jogging') || t.includes('running')) return 'running';
+  if (t.includes('technical stand')) return 'technical-standup';
+  if (t.includes('loop choke')) return 'loop-choke';
+  if (t.includes('ouchi')) return 'ouchi-gari';
+  if (t.includes('uchi mata')) return 'uchi-mata';
+  if (t.includes('tomoe')) return 'tomoe-nage';
+  if (t.includes('single leg')) return 'single-leg';
   if (t.includes('osoto')) return 'osoto-gari';
   if (t.includes('o goshi') || t.includes('ogoshi')) return 'o-goshi';
   if (t.includes('seoi')) return 'ippon-seoi-nage';
@@ -439,34 +496,6 @@ export function resolveSequenceYouTube(
     return { active, pills };
   }
 
-  // Khusus Daily Challenge Saitama (6 misi dengan video spesifik + alternatif)
-  if (sequence.id === 'challenge-sprawl') {
-    const pills: YouTubePill[] = [
-      { id: 'ch-sprawl-main', label: 'Sprawl Defense', videoId: 'Ys5Uv3UDOjc', start: 0 },
-      { id: 'ch-sprawl-alt', label: 'MMA Bodyweight Circuit', videoId: 'nCrKF8jUIes', start: 0 },
-    ];
-    return { active: pills[0], pills };
-  }
-  if (sequence.id === 'challenge-shrimp') {
-    const pills: YouTubePill[] = [
-      { id: 'ch-shrimp-main', label: 'Shrimping (Hip Escape)', videoId: 'H0Qc89d4LKU', start: 0 },
-      { id: 'ch-shrimp-alt', label: 'BJJ Solo Workout', videoId: 'NSEvrU18eww', start: 0 },
-    ];
-    return { active: pills[0], pills };
-  }
-  if (
-    sequence.id === 'challenge-pushup' ||
-    sequence.id === 'challenge-situp' ||
-    sequence.id === 'challenge-squat' ||
-    sequence.id === 'challenge-run'
-  ) {
-    const pills: YouTubePill[] = [
-      { id: 'ch-mma-main', label: 'MMA Bodyweight Circuit', videoId: 'nCrKF8jUIes', start: 0 },
-      { id: 'ch-bjj-alt', label: 'BJJ Solo Workout', videoId: 'NSEvrU18eww', start: 0 },
-    ];
-    return { active: pills[0], pills };
-  }
-
   // Khusus Hand Wrap (utama + alternatif)
   if (sequence.id === 'basic-handwrap-180') {
     const hw = YOUTUBE_VIDEO_MAP['hand-wrap'];
@@ -489,12 +518,12 @@ export function resolveSequenceYouTube(
     return { active, pills };
   }
 
-  // Khusus Solo Drills (Shrimping + Bridging/Upa + Solo Workout + Granby Roll)
+  // Khusus Solo Drills (Shrimping + Bridging/Upa + Technical Stand-Up + Granby Roll)
   if (sequence.id === 'basic-solo-drills') {
     const pills: YouTubePill[] = [
       { id: 'dr-shrimp', label: 'Shrimping', videoId: 'H0Qc89d4LKU', start: 0, stepIndex: 0 },
       { id: 'dr-upa', label: 'Bridging / Upa', videoId: '6ApWG4ZZ7Ic', start: 0, stepIndex: 2 },
-      { id: 'dr-stand', label: 'Solo Workout', videoId: 'NSEvrU18eww', start: 0, stepIndex: 4 },
+      { id: 'dr-stand', label: 'Technical Stand-Up', videoId: 'YAFqZsIV9ns', start: 0, stepIndex: 4 },
       { id: 'dr-granby', label: 'Granby Roll', videoId: '8iOzCZqhHYc', start: 0, stepIndex: 6 },
     ];
     const active =
@@ -562,6 +591,21 @@ export function resolveSequenceYouTube(
       start: ref.start,
     };
     return { active: fallbackPill, pills: [fallbackPill] };
+  }
+
+  // Untuk Simulasi / Sejarah 1-langkah, jika step berjudul generik ("Analisis Situasi Awal"), cek juga sequence.title
+  if (sequence.steps.length === 1 && (sequence.id.startsWith('sim-init-') || sequence.id.startsWith('hist-'))) {
+    const bySeqTitle = inferKeyFromTitle(sequence.title);
+    if (bySeqTitle && YOUTUBE_VIDEO_MAP[bySeqTitle]) {
+      const ref = YOUTUBE_VIDEO_MAP[bySeqTitle];
+      const exact: YouTubePill = {
+        id: `exact-${ref.key}`,
+        label: ref.label,
+        videoId: ref.videoId,
+        start: ref.start,
+      };
+      return { active: exact, pills: [exact] };
+    }
   }
 
   // Sinkronkan pill aktif dengan step saat ini bila cocok

@@ -97,32 +97,57 @@ export function DailyChallengePanel({
   };
 
   const updateQuest = (questId: ChallengeQuest['id'], nextVal: number) => {
-    setState((prev) => {
-      const cur: DailyChallengeRecord = prev.days[todayKey] ?? {
-        tier: prev.preferredTier,
-        counts: emptyCounts(),
-      };
-      const wasDone = isDayComplete(cur);
-      const updatedRecord: DailyChallengeRecord = {
-        ...cur,
-        counts: {
-          ...cur.counts,
-          [questId]: Math.max(0, nextVal),
-        },
-      };
-      const nowDone = isDayComplete(updatedRecord);
-      if (!wasDone && nowDone) {
-        updatedRecord.completedAt = Date.now();
-        playBoxingBellStart();
+    const cur: DailyChallengeRecord = state.days[todayKey] ?? {
+      tier: state.preferredTier,
+      counts: emptyCounts(),
+    };
+    const quest = CHALLENGE_QUESTS.find((q) => q.id === questId);
+    const clampedVal = Math.max(0, nextVal);
+    const wasQuestDone = quest ? (cur.counts[questId] ?? 0) >= quest.targets[cur.tier] : false;
+    const nowQuestDone = quest ? clampedVal >= quest.targets[cur.tier] : false;
+
+    const wasDayDone = isDayComplete(cur);
+    const updatedRecord: DailyChallengeRecord = {
+      ...cur,
+      counts: {
+        ...cur.counts,
+        [questId]: clampedVal,
+      },
+    };
+    const nowDayDone = isDayComplete(updatedRecord);
+    if (!wasDayDone && nowDayDone) {
+      updatedRecord.completedAt = Date.now();
+      playBoxingBellStart();
+    }
+
+    setState((prev) => ({
+      ...prev,
+      days: {
+        ...prev.days,
+        [todayKey]: updatedRecord,
+      },
+    }));
+
+    // Auto-switch viewport (3D & YouTube) agar selalu spesifik ke sesi yang sedang dikerjakan:
+    // - Jika misi baru saja tuntas 100%, otomatis lanjut ke misi berikutnya yang belum selesai!
+    // - Jika belum tuntas, pastikan misi yang diklik tampil di viewport.
+    if (quest) {
+      if (!wasQuestDone && nowQuestDone) {
+        const curIdx = CHALLENGE_QUESTS.findIndex((q) => q.id === questId);
+        const nextIncomplete =
+          CHALLENGE_QUESTS.slice(curIdx + 1).find(
+            (q) => (updatedRecord.counts[q.id] ?? 0) < q.targets[updatedRecord.tier]
+          ) ??
+          CHALLENGE_QUESTS.find(
+            (q) => (updatedRecord.counts[q.id] ?? 0) < q.targets[updatedRecord.tier]
+          );
+        if (nextIncomplete) {
+          onLoadSequence(challengeQuestToSequence(nextIncomplete), true);
+        }
+      } else if (activeSequenceId !== `challenge-${quest.id}`) {
+        onLoadSequence(challengeQuestToSequence(quest), true);
       }
-      return {
-        ...prev,
-        days: {
-          ...prev.days,
-          [todayKey]: updatedRecord,
-        },
-      };
-    });
+    }
   };
 
   const resetToday = () => {

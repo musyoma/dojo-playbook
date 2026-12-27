@@ -41,6 +41,18 @@ export function PwaInstallModal({
   const [platform] = useState<Platform>(() => detectPlatform());
   const [guideTab, setGuideTab] = useState<Platform>(() => detectPlatform());
   const [showBanner, setShowBanner] = useState(false);
+  const [swReady, setSwReady] = useState(false);
+  const isSecure =
+    typeof window !== 'undefined' &&
+    (window.isSecureContext || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.ready
+        .then(() => setSwReady(true))
+        .catch(() => setSwReady(false));
+    }
+  }, []);
 
   useEffect(() => {
     if (isStandalone) return;
@@ -255,6 +267,20 @@ export function PwaInstallModal({
                   </p>
                 </>
               )}
+            </div>
+
+            <div className="space-y-1.5 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-2 text-[10px] text-slate-300">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={isSecure ? 'text-emerald-300' : 'text-red-300'}>
+                  {isSecure ? '✓ HTTPS / Aman' : '✗ Butuh HTTPS'}
+                </span>
+                <span className={swReady ? 'text-emerald-300' : 'text-amber-300'}>
+                  {swReady ? '✓ Service Worker Aktif' : '… Menyiapkan Service Worker'}
+                </span>
+              </div>
+              <p className="text-slate-400">
+                Jika Chrome masih menampilkan <em>&ldquo;Buat pintasan&rdquo;</em>, muat ulang halaman (hapus cache tab lama) lalu tunggu ~5 detik sebelum klik <strong>Install App</strong>.
+              </p>
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400">

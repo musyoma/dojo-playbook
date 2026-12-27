@@ -2,6 +2,17 @@
 
 Semua pembaruan penting pada aplikasi web PWA **Dojo Playbook** dicatat di sini.
 
+## [v2.4.0] — 2026-12-27
+### Diperbaiki & Ditingkatkan
+- **Perbaikan Total Install PWA Chrome Android (WebAPK):**
+  - Menetapkan `base`, `manifest.id`, `start_url`, `scope`, dan `workbox.navigateFallback` eksplisit ke `/dojo-playbook/` saat build GitHub Pages (`GITHUB_ACTIONS=true`) dan `/` saat build lokal ([`vite.config.ts`](vite.config.ts)).
+  - Menghapus duplikasi *precache* di `sw.js` (`includeAssets` dihapus karena sudah dicakup `globPatterns`), serta menyisakan **3 ikon raster PNG murni** (`192×192`, `512×512`, `maskable 512×512`) tanpa SVG di `manifest.icons` ditambah `display_override` dan `prefer_related_applications: false`.
+  - Menambahkan indikator diagnostik `HTTPS / Aman` & `Service Worker Aktif` pada modal install PWA ([`PwaInstallModal.tsx`](src/components/layout/PwaInstallModal.tsx)).
+- **Video YouTube 100% Spesifik per Sesi & Gerakan (`src/data/youtubeMap.ts`):**
+  - **Daily Challenge:** Setiap misi kini hanya menampilkan panduan khusus gerakan tersebut (**Push-Up** `IODxDxX7oi4`, **Sit-Up** `jDwoBqPH0jk`, **Squat** `aclHkVaku9U`, **Lari** `_kGESn8ArrU`, **Sprawl** `Ys5Uv3UDOjc`, **Shrimping** `H0Qc89d4LKU`, masing-masing dengan alternatif khusus).
+  - **Takedown, BJJ & Solo Drills:** Menambahkan video tutorial spesifik untuk **Single Leg** (`aYm_o3HaaA0`), **Uchi Mata** (`XBYFsesDNm4`), **Ouchi Gari** (`j-CZwLBdqjk`), **Tomoe Nage** (`PGgkfKIbZYY`), **Loop Choke** (`SNASDxyjcAA`), dan **Technical Stand-Up** (`YAFqZsIV9ns`).
+- **Auto-Advance Daily Challenge (`DailyChallengePanel.tsx`):** Saat satu misi selesai 100% (mis. *Push-Up* tuntas), viewport **3D & YouTube** otomatis berpindah ke misi berikutnya yang belum selesai (mis. *Sit-Up / Core*). Menekan tombol progres juga otomatis menyinkronkan viewport ke misi terkait.
+
 ## [v2.3.1] — 2026-12-27
 ### Diperbaiki & Ditingkatkan
 - **Perbaikan Install PWA Android WebAPK & iOS Safari:** Menambahkan ikon raster PNG asli (`pwa-192x192.png` `any`, `pwa-512x512.png` `any`, `pwa-maskable-512x512.png` `maskable`, dan `apple-touch-icon.png` `180×180`), `id: './'` pada manifest (`vite.config.ts`), serta meta tag `mobile-web-app-capable` / `apple-mobile-web-app-*` di `index.html` agar Chrome Android dapat menginstall aplikasi penuh (bukan sekadar shortcut).
