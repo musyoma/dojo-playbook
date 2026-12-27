@@ -1,0 +1,25 @@
+# Changelog — Dojo Playbook
+
+Semua pembaruan penting pada aplikasi web PWA **Dojo Playbook** dicatat di sini.
+
+## [v2.2.1] — 2026-12-27
+### Ditambahkan
+- **Mode YouTube per Gerakan (`src/data/youtubeMap.ts`):** Toggle **`3D | YouTube`** pada viewport utama agar setiap teknik—mulai dari *Kihon* (13 teknik tunggal dengan *timestamp* tepat ke video Azuma Sensei `IIsr-YumQ_Q`), *Takedown & Bantingan*, *BJJ Flowchart* (Guard, Pass, Submissions termasuk *timestamp* Arm Triangle, RNC, Guillotine, Heel Hook, Kimura, Americana), *Panduan Dasar* (Hand Wrap + alternatif, Belt Superlock, Ukemi, Solo Drills), hingga *Latihan Rumah*—langsung memuat video YouTube yang relevan via `youtube-nocookie.com/embed/{id}?start={seconds}&rel=0`.
+- **Pill Lompat Video dalam Kombo:** Untuk kombo multi-gerakan (Playbook 54 Kombo, Matrix, Custom Kombo, Game Plan) serta modul dengan video alternatif (*Hand Wrap*, *Osoto Gari*), tampil tombol *pill* ringkas di bawah player untuk melompat cepat antar referensi video dan *timestamp*.
+- **Tombol "Buka di YouTube ↗":** Ditambahkan di pojok kanan bawah player sebagai fallback langsung bila sebuah video membatasi *embed*.
+- **Kategori Baru "Latihan Rumah":** Ditambahkan di modul **Panduan Dasar** (`BJJ Solo Workout` & `MMA Bodyweight Circuit`) beserta checklist progres tersimpan di `localStorage`.
+
+## [v2.2.0] — 2026-12-27
+### Ditingkatkan
+- **Dojo Round Timer (`src/utils/dojoAudio.ts` & `DojoToolkitModule.tsx`):**
+  - Upgrade Web Audio API dengan `masterGain` (**0%–150% Boost**) → `DynamicsCompressorNode` anti-clipping agar lantang dan jernih di speaker HP.
+  - 6 suara sintetis berbeda jelas: *Bel Tinju Mulai (1×)*, *Bel Tinju Stop (3× cepat)*, *Clapper Warning / Hyoshigi (3×)*, *Pip Countdown 3–2–1*, *Peluit Wasit 30s Ground Kudo (2×)*, dan *Double-Clap Interval Drill*.
+  - Opsi **Voice Callout (Bahasa Indonesia)** via Web Speech API, preset baru **Tabata (20/10×8)** & **Positional Drill (2m/30s×6)**, pilihan **Waktu Warning** (`Mati / 10 / 15 / 30 detik`), **Interval Drill**, **Panel Tes Semua Bunyi**, serta **Screen Wake Lock API** (`Layar ON`).
+
+## [v2.1.0] — 2026-12-27
+### Ditambahkan
+- **Modul Takedown & Bantingan (16 Teknik × 4 Fase 3D):** Terintegrasi di modul **Kudo** (seragam Kudogi) dan **BJJ** (mengikuti toggle Gi / No-Gi), lengkap dengan filter `Semua (16)`, `Judo / Gi (8)`, `Wrestling / No-Gi (6)`, dan `Defense (2)`, panah *Kuzushi*, *Ukemi* mendarat, serta integrasi ke **Custom Kombo Kudo** & **BJJ Game Plan Builder**.
+
+## [v2.0.0] — 2026-12-27
+### Ditambahkan
+- Rilis perdana **Dojo Playbook 3D** dengan Three.js Studio Viewport, 3 seragam autentik (**Kudogi**, **BJJ Gi**, **Rashguard No-Gi**), tangan 5 jari artikulasi, animasi Catmull-Rom spline + *Kinetic Chain*, *Hybrid `.glb` Loader*, 13 Kihon, 54 Kombo Kudo, Shadowboxing Generator, Matrix Builder (512 kombinasi), BJJ Flowchart (27 node), Simulasi & Counter Finder, Panduan Dasar (Hand Wrap 180", Belt Superlock, Ukemi, Solo Drills), Sejarah & Lineage, dan Dojo Toolkit (Timer, Logbook, Scoreboard, Kamus 34 Istilah).

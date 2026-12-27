@@ -16,7 +16,7 @@ interface BasicsModuleProps {
   onSelectStep: (idx: number) => void;
 }
 
-type BasicsGroup = 'handwrap' | 'belt' | 'ukemi' | 'drills';
+type BasicsGroup = 'handwrap' | 'belt' | 'ukemi' | 'drills' | 'home';
 
 function guideToSequence(guide: BasicGuide): ViewportSequence {
   return {
@@ -139,20 +139,21 @@ export function BasicsModule({
       </div>
 
       {/* Category Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      <div className="flex flex-wrap gap-1.5">
         {(
           [
             { id: 'handwrap', label: 'Hand Wrap' },
             { id: 'belt', label: 'Ikat Belt' },
             { id: 'ukemi', label: 'Ukemi' },
             { id: 'drills', label: 'Solo Drills' },
+            { id: 'home', label: 'Latihan Rumah' },
           ] as const
         ).map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => handleSelectGroup(tab.id)}
-            className={`rounded-xl px-2.5 py-2 text-xs font-bold transition ${
+            className={`min-w-[84px] flex-1 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               group === tab.id
                 ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/40'
                 : 'bg-slate-900/70 text-slate-400 hover:bg-slate-800 hover:text-white'

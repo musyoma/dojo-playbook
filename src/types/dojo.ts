@@ -247,7 +247,7 @@ export interface BasicStep {
 
 export interface BasicGuide {
   id: string;
-  group: 'handwrap' | 'belt' | 'ukemi' | 'drills';
+  group: 'handwrap' | 'belt' | 'ukemi' | 'drills' | 'home';
   title: string;
   subtitle: string;
   viewportMode: ViewportMode;

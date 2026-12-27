@@ -296,4 +296,30 @@ export const BASIC_GUIDES: BasicGuide[] = [
       },
     ],
   },
+  {
+    id: 'home-conditioning',
+    group: 'home',
+    title: 'Latihan Rumah (Stamina & Strength)',
+    subtitle: 'Program mandiri tanpa alat di rumah untuk daya tahan rolling BJJ & kardio Kudo.',
+    viewportMode: 'tatami',
+    durationLabel: '2 Program',
+    steps: [
+      {
+        id: 'hm-1',
+        title: 'BJJ Solo Workout (Mobilitas & Grappling Flow)',
+        instruction:
+          'Rangkaian latihan solo di matras rumah: shrimping, bridging/upa, technical stand-up, dan hip switches selama 15–20 menit.',
+        poseKey: 'drillShrimpHipOut',
+        tip: 'Gunakan Dojo Round Timer preset Tabata (20/10×8) atau Positional Drill untuk ritme konsisten.',
+      },
+      {
+        id: 'hm-2',
+        title: 'MMA / Kudo Bodyweight Circuit (Stamina Ledakan)',
+        instruction:
+          'Sirkuit tanpa alat: sprawl, burpee-jab-cross, mountain climbers, squat jump, dan shadowboxing intensitas tinggi.',
+        poseKey: 'sprawl',
+        tip: 'Jaga kualitas guard & napas hidung saat jeda 10–30 detik antar set.',
+      },
+    ],
+  },
 ];

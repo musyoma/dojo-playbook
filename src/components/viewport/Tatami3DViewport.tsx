@@ -6,6 +6,7 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Eye,
   EyeOff,
   Film,
@@ -13,12 +14,19 @@ import {
   Focus,
   Pause,
   Play,
+  PlayCircle,
   Shield,
   Sparkles,
   Subtitles,
   X,
 } from 'lucide-react';
 import type { CameraPreset, CharacterPose, ViewportSequence } from '../../types/dojo';
+import {
+  formatTimestamp,
+  getYouTubeEmbedUrl,
+  getYouTubeWatchUrl,
+  resolveSequenceYouTube,
+} from '../../data/youtubeMap';
 import { evaluateSequenceAtProgress } from '../../utils/animationEngine';
 import { TatamiArena } from './TatamiArena';
 import { Mannequin3D } from './Mannequin3D';
@@ -181,6 +189,8 @@ export function Tatami3DViewport({
 }: Tatami3DViewportProps) {
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('cinematic');
   const [presetVersion, setPresetVersion] = useState(0);
+  const [viewMode, setViewMode] = useState<'3d' | 'youtube'>('3d');
+  const [selectedPillIdx, setSelectedPillIdx] = useState<number | null>(null);
   const [showArrows, setShowArrows] = useState(true);
   const [cinemaMode, setCinemaMode] = useState(false);
   const [showSubtitle, setShowSubtitle] = useState(true);
@@ -215,9 +225,14 @@ export function Tatami3DViewport({
     lastSyncedStepRef.current = 0;
     toriLivePoseRef.current = undefined;
     ukeLivePoseRef.current = undefined;
+    setSelectedPillIdx(null);
     if (scrubberInputRef.current) scrubberInputRef.current.value = '0';
     if (scrubberLabelRef.current) scrubberLabelRef.current.textContent = '0%';
   }, [sequence.id, activeGlbUrl]);
+
+  useEffect(() => {
+    setSelectedPillIdx(null);
+  }, [currentStepIndex]);
 
   useEffect(() => {
     if (activeGlbUrl) return;
@@ -239,6 +254,16 @@ export function Tatami3DViewport({
   const poseScene = activeEval.scene;
   const isTatami = sequence.viewportMode === 'tatami';
   const effectiveShowArrows = showArrows && !cinemaMode && !activeGlbUrl;
+  const ytResolved = useMemo(
+    () => resolveSequenceYouTube(sequence, currentStepIndex),
+    [sequence, currentStepIndex]
+  );
+  const activeVideo =
+    selectedPillIdx !== null && ytResolved.pills[selectedPillIdx]
+      ? ytResolved.pills[selectedPillIdx]
+      : ytResolved.active;
+  const ytEmbedUrl = getYouTubeEmbedUrl(activeVideo.videoId, activeVideo.start);
+  const ytWatchUrl = getYouTubeWatchUrl(activeVideo.videoId, activeVideo.start);
 
   const disciplineBadge =
     activeGlbUrl
@@ -324,8 +349,58 @@ export function Tatami3DViewport({
         onChange={handleGlbFileChange}
       />
 
-      {/* ============ AREA KANVAS 3D MURNI (GAYA STUDIO @gi.nogi_ai) ============ */}
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+      {/* ============ HEADER TIPIS KHUSUS MODE YOUTUBE (SELALU TERLIHAT & TIDAK MENUTUPI PLAYER) ============ */}
+      {viewMode === 'youtube' && (
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 bg-[#05070c] px-2.5 py-1.5 sm:px-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+            <span className="shrink-0 text-[9px] font-bold tracking-wider text-red-300 uppercase">
+              YOUTUBE
+            </span>
+            <span className="truncate text-[11px] font-medium text-slate-200">
+              {activeVideo.label}
+            </span>
+            {activeVideo.start > 0 && (
+              <span className="shrink-0 font-mono text-[10px] font-semibold text-amber-300">
+                @{formatTimestamp(activeVideo.start)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-black/75 p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-slate-300 transition hover:text-white"
+            >
+              <Box className="h-3 w-3" />
+              <span>3D</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('youtube')}
+              className="flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white"
+            >
+              <PlayCircle className="h-3 w-3" />
+              <span>YouTube</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ============ AREA KANVAS 3D / MODE YOUTUBE ============ */}
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+        {viewMode === 'youtube' ? (
+          <iframe
+            key={`${activeVideo.videoId}-${activeVideo.start}`}
+            src={ytEmbedUrl}
+            title={`${sequence.title} — ${activeVideo.label}`}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="h-full w-full border-0 bg-black"
+          />
+        ) : (
         <CanvasErrorBoundary>
           <Canvas
             shadows
@@ -428,10 +503,14 @@ export function Tatami3DViewport({
             />
           </Canvas>
         </CanvasErrorBoundary>
+        )}
 
+        {/* Overlay hanya saat mode 3D aktif (agar tidak bertabrakan dengan iframe YouTube) */}
+        {viewMode === '3d' && (
+        <>
         {/* Sudut Kiri Atas: 1 Pill Tipis Minimalis */}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 max-w-[34%] sm:top-3 sm:left-3 sm:max-w-[52%]">
-          <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/65 px-2.5 py-1 backdrop-blur-md sm:gap-2">
+        <div className="pointer-events-none absolute top-2.5 left-2.5 max-w-[38%] sm:top-3 sm:left-3 sm:max-w-[48%]">
+          <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/70 px-2.5 py-1 backdrop-blur-md sm:gap-2">
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${disciplineBadge.dot}`} />
             <span className={`shrink-0 text-[9px] font-bold tracking-wider uppercase ${disciplineBadge.cls}`}>
               {disciplineBadge.label}
@@ -457,9 +536,33 @@ export function Tatami3DViewport({
           )}
         </div>
 
-        {/* Sudut Kanan Atas: Kontrol Minimalis + Cinema Mode + Muat .GLB */}
-        {isTatami && (
-          <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 sm:top-3 sm:right-3">
+        {/* Sudut Kanan Atas: Toggle 3D | YouTube + Kontrol Minimalis */}
+        <div className="absolute top-2.5 right-2.5 flex max-w-[70%] flex-col items-end gap-1 sm:top-3 sm:right-3 sm:max-w-none">
+          <div className="flex flex-wrap items-center justify-end gap-1">
+            {/* Switch 3D vs YouTube (Selalu tampil di semua mode) */}
+            <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-black/75 p-0.5 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => setViewMode('3d')}
+                className="flex items-center gap-1 rounded-full bg-blue-500 px-2 py-1 text-[10px] font-bold text-white transition"
+              >
+                <Box className="h-3 w-3" />
+                <span>3D</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onPauseForScrub();
+                  setViewMode('youtube');
+                }}
+                className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:text-white"
+              >
+                <PlayCircle className="h-3 w-3" />
+                <span>YouTube</span>
+              </button>
+            </div>
+
+            {isTatami && (
             <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-black/65 p-0.5 backdrop-blur-md">
               <button
                 type="button"
@@ -571,8 +674,11 @@ export function Tatami3DViewport({
                 </>
               )}
             </div>
+            )}
+          </div>
 
             {/* Preset kamera mungil (desktop) */}
+            {isTatami && (
             <div className="hidden items-center gap-0.5 rounded-full border border-white/10 bg-black/65 p-0.5 backdrop-blur-md sm:flex">
               {CAMERA_LABELS.map((cam) => (
                 <button
@@ -589,9 +695,10 @@ export function Tatami3DViewport({
                 </button>
               ))}
             </div>
+            )}
 
             {/* Pemilih clip jika file .glb memiliki >1 animasi */}
-            {activeGlbUrl && glbClips.length > 1 && (
+            {isTatami && activeGlbUrl && glbClips.length > 1 && (
               <div className="flex flex-wrap justify-end gap-1 rounded-xl border border-emerald-500/30 bg-black/80 p-1 backdrop-blur-md">
                 {glbClips.map((clipName, idx) => (
                   <button
@@ -609,12 +716,92 @@ export function Tatami3DViewport({
                 ))}
               </div>
             )}
-          </div>
+        </div>
+        </>
         )}
       </div>
 
-      {/* ============ DOCK SUBTITLE & KONTROL (DI LUAR AREA GERAK 3D) ============ */}
+      {/* ============ DOCK SUBTITLE & KONTROL (DI LUAR AREA GERAK 3D / PLAYER YOUTUBE) ============ */}
       <div className="shrink-0 border-t border-slate-800/80 bg-[#05070c] px-3 pt-2 pb-2.5 sm:px-4">
+        {/* Mode YouTube: Pill lompat antar gerakan + tombol Buka di YouTube ↗ */}
+        {viewMode === 'youtube' ? (
+          <div className="space-y-1.5">
+            {ytResolved.pills.length > 1 && (
+              <div
+                className="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label="Pilih referensi video gerakan"
+              >
+                {ytResolved.pills.map((pill, idx) => {
+                  const isCurrent =
+                    activeVideo.videoId === pill.videoId &&
+                    activeVideo.start === pill.start &&
+                    activeVideo.label === pill.label;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPillIdx(idx);
+                        if (pill.stepIndex !== undefined && pill.stepIndex !== currentStepIndex) {
+                          onSelectStep(pill.stepIndex);
+                        }
+                      }}
+                      className={`flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap transition ${
+                        isCurrent
+                          ? 'border-red-500/70 bg-red-500/20 text-red-100'
+                          : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                      }`}
+                    >
+                      <PlayCircle className="h-3 w-3 shrink-0" />
+                      <span>{pill.label}</span>
+                      {pill.start > 0 && (
+                        <span className="font-mono text-[9px] text-amber-300">
+                          {formatTimestamp(pill.start)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={onPrevStep}
+                  aria-label="Langkah sebelumnya"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-200 ring-1 ring-slate-800 transition hover:bg-slate-800"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onNextStep}
+                  aria-label="Langkah berikutnya"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-200 ring-1 ring-slate-800 transition hover:bg-slate-800"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+                <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-300">
+                  <span className="font-semibold text-white">{step?.title}:</span>{' '}
+                  {subtitleText}
+                </p>
+              </div>
+              <a
+                href={ytWatchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[10px] font-bold text-red-200 transition hover:bg-red-500/30 hover:text-white"
+              >
+                <span>Buka di YouTube</span>
+                <ExternalLink className="h-3 w-3 shrink-0" />
+              </a>
+            </div>
+          </div>
+        ) : (
+        <>
         {showSubtitle && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/55 px-2.5 py-1.5">
             <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-200 sm:text-xs">
@@ -832,6 +1019,8 @@ export function Tatami3DViewport({
             ))}
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );
