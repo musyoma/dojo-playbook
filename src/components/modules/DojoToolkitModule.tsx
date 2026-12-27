@@ -2,34 +2,56 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BookA,
+  Clapperboard,
+  Hand,
   NotebookPen,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Search,
+  Siren,
+  Sun,
   Timer,
   Trash2,
   Trophy,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { MatLogEntry } from '../../types/dojo';
 import { GLOSSARY_TERMS } from '../../data/glossary';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import {
-  playDojoGong,
-  playGroundLimitBuzzer,
-  playWarningBeep,
+  playBoxingBellStart,
+  playBoxingBellStop,
+  playClapperWarning,
+  playCountdownPip,
+  playIntervalDoubleClap,
+  playRefereeWhistle,
+  setAudioMasterVolume,
+  speakCallout,
   speakTerm,
 } from '../../utils/dojoAudio';
 
 type ToolkitSubTab = 'timer' | 'logbook' | 'scoreboard' | 'glossary';
+type TimerPreset = 'kudo' | 'bjj' | 'tabata' | 'drill' | 'custom';
+
+interface WakeLockSentinelLike {
+  released?: boolean;
+  release: () => Promise<void>;
+}
+
+interface NavigatorWithWakeLock {
+  wakeLock?: {
+    request: (type: 'screen') => Promise<WakeLockSentinelLike>;
+  };
+}
 
 export function DojoToolkitModule() {
   const [subTab, setSubTab] = useState<ToolkitSubTab>('timer');
 
   // ======================== 1. DOJO ROUND TIMER ========================
-  const [preset, setPreset] = useState<'kudo' | 'bjj' | 'custom'>('kudo');
+  const [preset, setPreset] = useState<TimerPreset>('kudo');
   const [workSec, setWorkSec] = useState(180);
   const [restSec, setRestSec] = useState(60);
   const [rounds, setRounds] = useState(3);
@@ -38,11 +60,77 @@ export function DojoToolkitModule() {
   const [timeLeft, setTimeLeft] = useState(180);
   const [running, setRunning] = useState(false);
 
+  // Audio boost, warning, drill interval & voice callout
+  const [volumePct, setVolumePct] = useLocalStorage<number>('dojo-timer-volume-v1', 120);
+  const [voiceEnabled, setVoiceEnabled] = useLocalStorage<boolean>('dojo-timer-voice-v1', true);
+  const [warningSec, setWarningSec] = useState<0 | 10 | 15 | 30>(10);
+  const [drillIntervalSec, setDrillIntervalSec] = useState<0 | 20 | 30 | 60>(0);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+
   // Kudo 30s ground limit sub-timer
   const [groundLeft, setGroundLeft] = useState<number | null>(null);
   const warnedRef = useRef(false);
+  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
 
-  const applyPreset = (p: 'kudo' | 'bjj' | 'custom') => {
+  useEffect(() => {
+    setAudioMasterVolume(volumePct);
+  }, [volumePct]);
+
+  // Screen Wake Lock API — mencegah layar HP mati saat timer aktif di pinggir matras
+  useEffect(() => {
+    const shouldHold = running || groundLeft !== null;
+    const nav = (typeof navigator !== 'undefined' ? navigator : null) as NavigatorWithWakeLock | null;
+    let cancelled = false;
+
+    const releaseLock = async () => {
+      const current = wakeLockRef.current;
+      wakeLockRef.current = null;
+      if (current && !current.released) {
+        try {
+          await current.release();
+        } catch {
+          // ignore
+        }
+      }
+      if (!cancelled) setWakeLockActive(false);
+    };
+
+    const requestLock = async () => {
+      if (!nav?.wakeLock || !shouldHold || document.visibilityState !== 'visible') return;
+      try {
+        const sentinel = await nav.wakeLock.request('screen');
+        if (cancelled) {
+          await sentinel.release();
+          return;
+        }
+        wakeLockRef.current = sentinel;
+        setWakeLockActive(true);
+      } catch {
+        if (!cancelled) setWakeLockActive(false);
+      }
+    };
+
+    if (shouldHold) {
+      void requestLock();
+    } else {
+      void releaseLock();
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && shouldHold) {
+        void requestLock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      void releaseLock();
+    };
+  }, [running, groundLeft]);
+
+  const applyPreset = (p: TimerPreset) => {
     setPreset(p);
     setRunning(false);
     setRound(1);
@@ -54,11 +142,29 @@ export function DojoToolkitModule() {
       setRestSec(60);
       setRounds(3);
       setTimeLeft(180);
+      setWarningSec(10);
+      setDrillIntervalSec(0);
     } else if (p === 'bjj') {
       setWorkSec(300);
       setRestSec(60);
       setRounds(5);
       setTimeLeft(300);
+      setWarningSec(10);
+      setDrillIntervalSec(0);
+    } else if (p === 'tabata') {
+      setWorkSec(20);
+      setRestSec(10);
+      setRounds(8);
+      setTimeLeft(20);
+      setWarningSec(0);
+      setDrillIntervalSec(0);
+    } else if (p === 'drill') {
+      setWorkSec(120);
+      setRestSec(30);
+      setRounds(6);
+      setTimeLeft(120);
+      setWarningSec(10);
+      setDrillIntervalSec(30);
     }
   };
 
@@ -66,41 +172,84 @@ export function DojoToolkitModule() {
     if (!running || phase === 'done') return;
     const id = window.setInterval(() => {
       setTimeLeft((prev) => {
-        if (prev === 11 && !warnedRef.current) {
-          warnedRef.current = true;
-          playWarningBeep();
-        }
-        if (prev > 1) return prev - 1;
+        const next = prev - 1;
 
-        playDojoGong();
+        if (next > 0) {
+          // 1) Warning clapper (Hyoshigi) pada fase kerja
+          if (
+            phase === 'work' &&
+            warningSec > 0 &&
+            workSec > warningSec &&
+            next === warningSec &&
+            !warnedRef.current
+          ) {
+            warnedRef.current = true;
+            playClapperWarning();
+            if (voiceEnabled) speakCallout(`${warningSec} detik lagi!`);
+          }
+
+          // 2) Interval drill double-clap di tengah ronde kerja
+          if (
+            phase === 'work' &&
+            drillIntervalSec > 0 &&
+            next > 3 &&
+            (workSec - next) > 0 &&
+            (workSec - next) % drillIntervalSec === 0
+          ) {
+            playIntervalDoubleClap();
+            if (voiceEnabled) speakCallout('Ganti posisi!');
+          }
+
+          // 3) Hitungan mundur 3–2–1 sebelum pergantian fase
+          if (next <= 3) {
+            playCountdownPip(next === 1);
+          }
+
+          return next;
+        }
+
+        // Pergantian fase saat waktu habis (prev === 1 → 0)
         warnedRef.current = false;
         if (phase === 'work') {
+          playBoxingBellStop();
           if (round >= rounds) {
             setPhase('done');
             setRunning(false);
+            if (voiceEnabled) speakCallout('Latihan selesai, Oss!');
             return 0;
           }
           setPhase('rest');
+          if (voiceEnabled) speakCallout('Istirahat!');
           return restSec;
         }
-        setRound((r) => r + 1);
+
+        const nextRound = round + 1;
+        setRound(nextRound);
         setPhase('work');
+        playBoxingBellStart();
+        if (voiceEnabled) speakCallout(`Ronde ${nextRound}, Mulai!`);
         return workSec;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, phase, round, rounds, workSec, restSec]);
+  }, [running, phase, round, rounds, workSec, restSec, warningSec, drillIntervalSec, voiceEnabled]);
 
   useEffect(() => {
     if (groundLeft === null) return;
     if (groundLeft <= 0) {
-      playGroundLimitBuzzer();
+      playRefereeWhistle();
+      if (voiceEnabled) speakCallout('30 detik selesai!');
       setGroundLeft(null);
       return;
     }
-    const id = window.setTimeout(() => setGroundLeft((g) => (g === null ? null : g - 1)), 1000);
+    const id = window.setTimeout(() => {
+      if (groundLeft <= 4 && groundLeft > 1) {
+        playCountdownPip(groundLeft === 2);
+      }
+      setGroundLeft((g) => (g === null ? null : g - 1));
+    }, 1000);
     return () => window.clearTimeout(id);
-  }, [groundLeft]);
+  }, [groundLeft, voiceEnabled]);
 
   const fmt = (sec: number) =>
     `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -216,11 +365,14 @@ export function DojoToolkitModule() {
       {/* ================== 1. ROUND TIMER ================== */}
       {subTab === 'timer' && (
         <div className="space-y-3">
-          <div className="flex gap-1.5">
+          {/* 5 Preset Buttons */}
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 { id: 'kudo', label: 'Kudo (3m×3)' },
                 { id: 'bjj', label: 'BJJ Rolling (5m×5)' },
+                { id: 'tabata', label: 'Tabata (20/10×8)' },
+                { id: 'drill', label: 'Positional Drill' },
                 { id: 'custom', label: 'Custom' },
               ] as const
             ).map((p) => (
@@ -228,7 +380,7 @@ export function DojoToolkitModule() {
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p.id)}
-                className={`flex-1 rounded-xl px-2 py-2 text-xs font-bold transition ${
+                className={`min-w-[96px] flex-1 rounded-xl px-2.5 py-2 text-[11px] font-bold transition ${
                   preset === p.id
                     ? 'bg-emerald-500 text-slate-950'
                     : 'bg-slate-800/80 text-slate-400 hover:text-white'
@@ -239,22 +391,33 @@ export function DojoToolkitModule() {
             ))}
           </div>
 
+          {/* Main Display Card */}
           <div className="glass-card rounded-2xl p-5 text-center">
-            <div className="flex items-center justify-between text-xs text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
               <span className="font-mono">
                 RONDE {round} / {rounds}
               </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                  phase === 'work'
-                    ? 'bg-red-500/20 text-red-300'
-                    : phase === 'rest'
-                      ? 'bg-blue-500/20 text-blue-300'
-                      : 'bg-emerald-500/20 text-emerald-300'
-                }`}
-              >
-                {phase === 'work' ? 'BERTARUNG' : phase === 'rest' ? 'ISTIRAHAT' : 'SELESAI'}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {wakeLockActive && (
+                  <span
+                    title="Screen Wake Lock aktif — layar tidak akan mati otomatis"
+                    className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300"
+                  >
+                    <Sun className="h-3 w-3" /> Layar ON
+                  </span>
+                )}
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    phase === 'work'
+                      ? 'bg-red-500/20 text-red-300'
+                      : phase === 'rest'
+                        ? 'bg-blue-500/20 text-blue-300'
+                        : 'bg-emerald-500/20 text-emerald-300'
+                  }`}
+                >
+                  {phase === 'work' ? 'BERTARUNG' : phase === 'rest' ? 'ISTIRAHAT' : 'SELESAI'}
+                </span>
+              </div>
             </div>
 
             <div className="my-4 font-mono text-6xl font-bold tracking-tight text-white">
@@ -265,18 +428,23 @@ export function DojoToolkitModule() {
               <button
                 type="button"
                 onClick={() => {
-                  if (!running && phase === 'work' && timeLeft === workSec) {
-                    playDojoGong();
-                  }
                   if (phase === 'done') {
                     setRound(1);
                     setPhase('work');
                     setTimeLeft(workSec);
-                    playDojoGong();
+                    warnedRef.current = false;
+                    playBoxingBellStart();
+                    if (voiceEnabled) speakCallout('Ronde 1, Mulai!');
+                    setRunning(true);
+                    return;
+                  }
+                  if (!running && phase === 'work' && timeLeft === workSec) {
+                    playBoxingBellStart();
+                    if (voiceEnabled) speakCallout(`Ronde ${round}, Mulai!`);
                   }
                   setRunning((r) => !r);
                 }}
-                className={`flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition ${
+                className={`flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
                   running ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950'
                 }`}
               >
@@ -292,18 +460,14 @@ export function DojoToolkitModule() {
                   setTimeLeft(workSec);
                   setGroundLeft(null);
                   warnedRef.current = false;
+                  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                  }
                 }}
                 className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
                 aria-label="Reset timer"
               >
                 <RotateCcw className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={playDojoGong}
-                className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-2.5 text-xs font-semibold text-amber-300 hover:bg-slate-700"
-              >
-                <Bell className="h-4 w-4" /> Tes Bel
               </button>
             </div>
 
@@ -312,7 +476,7 @@ export function DojoToolkitModule() {
               <div className="flex items-center justify-between gap-2">
                 <div className="text-left">
                   <p className="text-xs font-bold text-red-200">
-                    Alarm 30 Detik Ground Kudo
+                    Peluit 30 Detik Ground Kudo
                   </p>
                   <p className="text-[11px] text-slate-400">
                     {groundLeft !== null
@@ -337,17 +501,18 @@ export function DojoToolkitModule() {
             </div>
           </div>
 
+          {/* Custom Duration Inputs */}
           {preset === 'custom' && (
             <div className="glass-card grid grid-cols-3 gap-2 rounded-2xl p-3 text-xs">
               <label className="space-y-1">
                 <span className="text-slate-400">Kerja (dtk)</span>
                 <input
                   type="number"
-                  min={30}
+                  min={10}
                   max={600}
                   value={workSec}
                   onChange={(e) => {
-                    const v = Math.max(30, Number(e.target.value) || 60);
+                    const v = Math.max(10, Math.min(600, Number(e.target.value) || 60));
                     setWorkSec(v);
                     if (!running) setTimeLeft(v);
                   }}
@@ -358,10 +523,10 @@ export function DojoToolkitModule() {
                 <span className="text-slate-400">Istirahat (dtk)</span>
                 <input
                   type="number"
-                  min={15}
+                  min={5}
                   max={180}
                   value={restSec}
-                  onChange={(e) => setRestSec(Math.max(15, Number(e.target.value) || 30))}
+                  onChange={(e) => setRestSec(Math.max(5, Math.min(180, Number(e.target.value) || 30)))}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-mono text-white"
                 />
               </label>
@@ -370,14 +535,164 @@ export function DojoToolkitModule() {
                 <input
                   type="number"
                   min={1}
-                  max={12}
+                  max={20}
                   value={rounds}
-                  onChange={(e) => setRounds(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => setRounds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-mono text-white"
                 />
               </label>
             </div>
           )}
+
+          {/* Pengaturan Audio Boost, Voice Callout, Warning & Drill Interval */}
+          <div className="glass-card space-y-3 rounded-2xl p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-bold text-white">
+                {volumePct === 0 ? (
+                  <VolumeX className="h-4 w-4 text-slate-400" />
+                ) : (
+                  <Volume2 className="h-4 w-4 text-emerald-400" />
+                )}
+                <span>Volume Boost (Anti-Clipping)</span>
+              </div>
+              <span
+                className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                  volumePct > 100
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'bg-slate-800 text-slate-200'
+                }`}
+              >
+                {volumePct}%
+              </span>
+            </div>
+
+            <input
+              type="range"
+              min={0}
+              max={150}
+              step={5}
+              value={volumePct}
+              aria-label="Volume master timer 0 hingga 150 persen"
+              onChange={(e) => setVolumePct(Number(e.target.value))}
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-800 accent-emerald-400"
+            />
+            <div className="flex justify-between text-[10px] text-slate-500">
+              <span>0% (Senyap)</span>
+              <span>100% (Normal)</span>
+              <span>150% (Boost)</span>
+            </div>
+
+            <div className="grid gap-2 pt-1 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-[11px] text-slate-400">Waktu Warning (Clapper)</span>
+                <select
+                  value={warningSec}
+                  onChange={(e) => {
+                    setWarningSec(Number(e.target.value) as 0 | 10 | 15 | 30);
+                    warnedRef.current = false;
+                  }}
+                  aria-label="Pilih waktu peringatan akhir ronde"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                >
+                  <option value={0}>Mati</option>
+                  <option value={10}>10 detik terakhir</option>
+                  <option value={15}>15 detik terakhir</option>
+                  <option value={30}>30 detik terakhir</option>
+                </select>
+              </label>
+
+              <label className="space-y-1">
+                <span className="text-[11px] text-slate-400">Interval Drill (Double-Clap)</span>
+                <select
+                  value={drillIntervalSec}
+                  onChange={(e) =>
+                    setDrillIntervalSec(Number(e.target.value) as 0 | 20 | 30 | 60)
+                  }
+                  aria-label="Pilih interval ganti posisi tengah ronde"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                >
+                  <option value={0}>Mati</option>
+                  <option value={20}>Tiap 20 detik</option>
+                  <option value={30}>Tiap 30 detik</option>
+                  <option value={60}>Tiap 60 detik</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2">
+              <div>
+                <p className="font-semibold text-white">Voice Callout (Bahasa Indonesia)</p>
+                <p className="text-[10px] text-slate-400">
+                  Menyuarakan &ldquo;Ronde 1, Mulai!&rdquo;, &ldquo;10 detik lagi!&rdquo;, &ldquo;Istirahat!&rdquo;
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVoiceEnabled((v) => !v)}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  voiceEnabled
+                    ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                {voiceEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          </div>
+
+          {/* Panel Tes Semua Bunyi */}
+          <div className="glass-card space-y-2 rounded-2xl p-3.5">
+            <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              Panel Tes Semua Bunyi
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={playBoxingBellStart}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2 py-2 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/20"
+              >
+                <Bell className="h-3.5 w-3.5 shrink-0" /> Bel Mulai
+              </button>
+              <button
+                type="button"
+                onClick={playClapperWarning}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2 py-2 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/20"
+              >
+                <Clapperboard className="h-3.5 w-3.5 shrink-0" /> Clapper Warning
+              </button>
+              <button
+                type="button"
+                onClick={playBoxingBellStop}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-2 py-2 text-[11px] font-bold text-red-200 transition hover:bg-red-500/20"
+              >
+                <Bell className="h-3.5 w-3.5 shrink-0" /> Bel Stop (3×)
+              </button>
+              <button
+                type="button"
+                onClick={playRefereeWhistle}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-2 py-2 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/20"
+              >
+                <Siren className="h-3.5 w-3.5 shrink-0" /> Peluit 30s
+              </button>
+              <button
+                type="button"
+                onClick={() => playCountdownPip(true)}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-blue-500/30 bg-blue-500/10 px-2 py-2 text-[11px] font-bold text-blue-200 transition hover:bg-blue-500/20"
+              >
+                <Timer className="h-3.5 w-3.5 shrink-0" /> Pip 3–2–1
+              </button>
+              <button
+                type="button"
+                onClick={playIntervalDoubleClap}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-purple-500/30 bg-purple-500/10 px-2 py-2 text-[11px] font-bold text-purple-200 transition hover:bg-purple-500/20"
+              >
+                <Hand className="h-3.5 w-3.5 shrink-0" /> Clap Drill
+              </button>
+            </div>
+            <p className="text-[10px] text-slate-500">
+              Ditenagai Web Audio API + <code className="text-slate-400">DynamicsCompressorNode</code> agar terdengar lantang &amp; tajam di speaker HP tanpa pecah.
+            </p>
+          </div>
         </div>
       )}
 
